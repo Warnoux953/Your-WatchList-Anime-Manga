@@ -31,6 +31,9 @@ if os.path.exists(ENF):
     for k, v in json.load(open(ENF, encoding='utf-8')).items():
         if k not in out and nm(v) != nm(rows[int(k)]['t']): out[k] = v
 # names JustWatch France gives that people in France don't use (the owner approved 2026-11-30): ADN / Crunchyroll's name, or the title itself
+if os.environ.get('SITE'):   # on GitHub JustWatch is only reached for some rows each night: keep the other names
+    old = json.load(open(os.path.join(DIR, 'fr_titles.json'), encoding='utf-8'))
+    old.update(out); out = old
 NAME_FIX ={'55': 'Oshi no Ko', '321': 'The Seven Deadly Sins', '894': None,
            # the owner, 2026-12-03 (« Mauvais nom Shinmai Ossan Boukensha… »): the start of its official English title (JustWatch FR has the whole one)
            '959': 'The Ossan Newbie Adventurer',

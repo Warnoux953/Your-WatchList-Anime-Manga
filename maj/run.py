@@ -103,10 +103,6 @@ if not PETITE:
     wait(on, A, 100)
 
     # 3. platforms (JustWatch France, Wikidata), ADN, French names, platform lists, popularity
-    run('plateformes (JustWatch, Wikidata)', [s('refresh_platforms.py'), D], A, limit=120)
-    run('ADN', [s('add_adn.py'), D])
-    run('noms français', [s('build_frtitles.py'), D, os.path.join(W, 'jw_titles.json'), os.path.join(W, 'adn_titles.json')], ('fr_titles.json',))
-    run('listes des plateformes', [s('build_plats.py'), D], ('plats.json',))
     run('popularité (AniList)', [s('set_popularity.py'), D, os.path.join(W, 'pop')], A)
 
     # 4. manga chapters
@@ -124,11 +120,15 @@ if not PETITE:
     else:
         for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(ST, f), D)
 
+# platforms (JustWatch allows about 100 searches a run from GitHub: the new and airing animes first), release calendar, ADN times, announced sequels (every night)
+run('plateformes (JustWatch, Wikidata)', [s('refresh_platforms.py'), D], A, limit=60 if PETITE else 120)
+run('ADN', [s('add_adn.py'), D])
+run('noms français', [s('build_frtitles.py'), D, os.path.join(W, 'jw_titles.json'), os.path.join(W, 'adn_titles.json')], ('fr_titles.json',))
+run('listes des plateformes', [s('build_plats.py'), D], ('plats.json',))
+if not PETITE:
     # 6. posters in Latin letters (JustWatch) and covers of the new animes
     if run('affiches (JustWatch)', limit=45, args=[s('refresh_posters.py'), os.path.join(D, 'animes.json'), os.path.join(D, 'fr_titles.json'), os.path.join(D, 'posters_fr.json'), os.path.join(W, 'poster_src.json'), os.path.join(W, 'posters')]) or os.path.exists(os.path.join(W, 'new_posters.json')):
         run('affiches du site', [s('site_posters.py'), os.path.join(D, 'posters.a.json'), os.path.join(W, 'new_posters.json'), os.path.join(W, 'posters', 'chosen.json'), os.path.join(W, 'poster_src.json')], ('posters.a.json',))
-
-# release calendar, ADN times, announced sequels (every night)
 run('calendrier (AniList)', [s('build_airing.py'), D], ('airing.json',))
 run('horaires ADN', [s('build_adn.py'), D], ('adn.json',))
 run('suites annoncées (AniList)', [s('build_next.py'), D], ('next.json',))

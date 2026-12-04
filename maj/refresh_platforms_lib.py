@@ -7,15 +7,19 @@ rom = lambda n: n.replace('ou', 'o').replace('uu', 'u').replace('oo', 'o').repla
 lat = lambda s: re.search(r"[A-Za-z]", s) and all(ord(c) < 0x250 or c in "’–—…☆★♪!?" for c in s)
 nm = lambda s: re.sub(r'[^0-9a-z぀-ヿ一-鿿]', '', unicodedata.normalize('NFKD', (s or '').lower()))   # keeps kana and kanji: JustWatch's original titles are often Japanese
 
+BLOCKED = False   # JustWatch answered 429 (it allows about 100 searches per run from GitHub's servers): stop asking
 def gql(q, v):
     """JustWatch's GraphQL answer (its "data"), or None if it could not be reached."""
+    global BLOCKED
     b = json.dumps({"query": q, "variables": v}).encode()
     for t in range(5):
+        if BLOCKED: return None
         try:
             r = urllib.request.urlopen(urllib.request.Request("https://apis.justwatch.com/graphql", data=b,
                 headers={"content-type": "application/json", "User-Agent": "watchlist-builder/1.0"}), timeout=30)
             return json.loads(r.read())["data"]
-        except Exception:
+        except Exception as e:
+            if getattr(e, 'code', None) == 429: BLOCKED = True; return None
             time.sleep(3 + t * 6)
     return None
 

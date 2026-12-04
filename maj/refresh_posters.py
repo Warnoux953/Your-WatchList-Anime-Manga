@@ -25,14 +25,9 @@ nm = lambda s: re.sub(r'[^0-9a-z]', '', unicodedata.normalize('NFKD', (s or '').
 FRW = re.compile(r"(^|[\s'’])(le|la|les|l|un|une|des|du|de|d|et|à|au|aux|mon|ma|mes|ton|ta|tes|son|sa|ses|moi|toi|quand|je|tu|il|elle|nous|vous|sur|dans|pour|qui|que|ne|pas|est|sont|avec|sans|chez|vers|ce|cette|ces|nos|vos|notre|votre|leur|leurs)(?=[\s'’,!?.:]|$)|[éèêàùçôîœâû]", re.I)
 shown = lambda k: FRT.get(str(k)) or A[k]['t']
 H = {'content-type': 'application/json', 'User-Agent': 'watchlist-builder/1.0'}
-def gql(q, v=None):
-    b = json.dumps({'query': q, 'variables': v or {}}).encode()
-    for t in range(5):
-        try:
-            return json.loads(urllib.request.urlopen(urllib.request.Request('https://apis.justwatch.com/graphql', data=b, headers=H), timeout=30).read()).get('data') or {}
-        except Exception:
-            time.sleep(3 + 6 * t)
-    return None
+def gql(q, v=None):   # through refresh_platforms_lib: stops at JustWatch's « too many requests »
+    d = jw.gql(q, v or {})
+    return None if d is None else (d or {})
 LOC = {'fr': 'country:FR,language:"fr"', 'us': 'country:US,language:"en"', 'jp': 'country:JP,language:"ja"'}
 NODE = '{id ' + ' '.join(f'... on {t}{{{a}:content({l}){{posterUrl title originalTitle}}}}' for t in ('Show', 'Movie') for a, l in LOC.items()) + '}'
 QUS = '''query($q:String!){popularTitles(country:US,first:6,filter:{searchQuery:$q}){edges{node{id objectType content(country:US,language:"en"){title originalTitle originalReleaseYear posterUrl genres{shortName}} jp:content(country:JP,language:"ja"){posterUrl}}}}}'''

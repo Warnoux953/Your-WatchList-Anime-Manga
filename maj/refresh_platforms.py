@@ -9,7 +9,7 @@ French platforms list (see season_count in the lib).
 Source: JustWatch France GraphQL (apis.justwatch.com), keyless, ~20 minutes for all titles; Wikidata.
 Needs refresh_platforms_lib.py next to it.
 """
-import json, os, re, sys, threading, unicodedata, concurrent.futures as cf
+import json, os, re, sys, threading, time, unicodedata, concurrent.futures as cf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import refresh_platforms_lib as jw
 
@@ -32,8 +32,19 @@ def job(k):
         seasons[k] = jw.jw_seasons(n, rows[k]) if n else (0, 0)
         if n: titles[k] = (n.get('content') or {}).get('title')
 
-with cf.ThreadPoolExecutor(10) as ex:
-    for i, _ in enumerate(ex.map(job, range(len(rows)))):
+# on GitHub (SITE): one at a time, the rows that change first (new animes, airing, announced, recent), then a seventh of
+# the others in turn; it stops when JustWatch says « too many requests », the rows not reached keep what they had
+order = range(len(rows))
+if os.environ.get('SITE'):
+    yr, day = time.gmtime().tm_year, time.gmtime().tm_yday
+    hot = lambda r: r.get('st2') in ('on', 'up', 'nx') or ((r.get('d1') or [0])[0] or 0) >= yr - 1
+    order = sorted((k for k in range(len(rows)) if rows[k].get('dup') is None and (hot(rows[k]) or k % 7 == day % 7)),
+                   key=lambda k: (k < len(rows) - 50, not hot(rows[k]), rows[k].get('pr') or 10 ** 9, k))
+def go(k):
+    if jw.BLOCKED: return
+    job(k)
+with cf.ThreadPoolExecutor(1 if os.environ.get('SITE') else 10) as ex:
+    for i, _ in enumerate(ex.map(go, order)):
         if (i + 1) % 500 == 0: print(time.strftime("%H:%M:%S"), i + 1, sum(1 for v in found.values() if v[1]), flush=True)
 
 changed = 0
@@ -48,6 +59,7 @@ for s in range(0, len(rows), PER):
         if jw.update_info(e, n, offs, ab): changed += 1
         if e: shard[str(k)] = e
     json.dump(shard, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+if jw.BLOCKED: print('JustWatch: limit reached, the other rows keep their platforms')
 print('reached', len(found), 'in France', sum(1 for v in found.values() if v[1]), 'abroad (VPN)', sum(1 for v in found.values() if v[2]),
       'changed', changed)
 
