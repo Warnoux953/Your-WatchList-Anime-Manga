@@ -981,7 +981,7 @@ function render(){
   const chips=platOn()?platChips(full):"";let chipsNote="";
   if(pf&&full.some(x=>!platOf[x.id])){v.innerHTML=chips+`<p class="hint">Recherche des plateformes…</p>`;return}
   if(!list.length&&vg){const gn=GEN.names[+vg];v.innerHTML=chips+gsel+`<div class="empty"><strong>Rien en ${esc(gn)}</strong><span>Aucun de tes ${mode==="anime"?"animes « À voir »":"mangas « À lire »"} n'est classé « ${esc(gn)} »${pf?" avec ce filtre de plateforme":""}.</span></div>`;return}
-  if(!list.length&&pf){v.innerHTML=chips+(pf==="_autre"?`<div class="empty"><strong>Rien ici</strong><span>Tous tes animes « À voir » sont sur au moins une des 5 plateformes.</span></div>`:`<div class="empty"><strong>Rien sur ${esc(pf)}</strong><span>Aucun de tes animes « À voir » n'est disponible en France sur ${esc(pf)} pour l'instant.</span></div>`);return}
+  if(!list.length&&pf&&!shOn){v.innerHTML=chips+(pf==="_autre"?`<div class="empty"><strong>Rien ici</strong><span>Tous tes animes « À voir » sont sur au moins une des 5 plateformes.</span></div>`:`<div class="empty"><strong>Rien sur ${esc(pf)}</strong><span>Aucun de tes animes « À voir » n'est disponible en France sur ${esc(pf)} pour l'instant.</span></div>`);return}
   if(!list.length&&shOn){v.innerHTML=chips+gsel+`<div class="empty"><strong>Aucun anime court</strong><span>Aucun de tes animes « À voir » n'a 12 épisodes ou moins${pf||vg?" avec ces filtres":""}.</span></div>`;return}
   if(pf==="_autre")chipsNote=`<p class="hint pnote">Sur aucune des 5 plateformes en France : ouvre la fiche pour voir où le trouver.</p>`;
   if(!list.length&&mt&&!q){v.innerHTML=mchips+`<div class="empty"><strong>Aucun ${MTYPEL[mt].toLowerCase()} ici</strong><span>Choisis « Tout » pour revoir les autres.</span></div>`;return}
@@ -1044,8 +1044,8 @@ async function loadPlats(list){
   render();
 }
 function platChips(full){
-  const n=k=>full.filter(x=>onPlat(x,k)).length,known=full.every(x=>platOf[x.id]);
-  return `<div class="pchips" role="group" aria-label="Filtrer par plateforme"><button type="button" class="chip" data-plat="" aria-pressed="${!platF}">Tout</button>${PLATS.map(([k,l])=>`<button type="button" class="chip" data-plat="${k}" aria-pressed="${platF===k}">${l}${known?" "+n(k):""}</button>`).join("")}<button type="button" class="chip sep" data-short aria-pressed="${shortF}" title="12 épisodes ou moins">Courts ${full.filter(isShort).length}</button></div>`;
+  const known=full.every(x=>platOf[x.id]),base=shortF?full.filter(isShort):full,n=k=>base.filter(x=>onPlat(x,k)).length;   // each count follows the other filter (the owner, 2026-12-04)
+  return `<div class="pchips" role="group" aria-label="Filtrer par plateforme"><button type="button" class="chip" data-plat="" aria-pressed="${!platF}">Tout</button>${PLATS.map(([k,l])=>`<button type="button" class="chip" data-plat="${k}" aria-pressed="${platF===k}">${l}${known?" "+n(k):""}</button>`).join("")}<button type="button" class="chip sep" data-short aria-pressed="${shortF}" title="12 épisodes ou moins">Courts ${(platF&&known?full.filter(x=>onPlat(x,platF)):full).filter(isShort).length}</button></div>`;
 }
 
 async function platsFor(list){          // platOf for these items (info files of the fiche), no render
