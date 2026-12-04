@@ -946,7 +946,7 @@ function render(){
   $("#tabs").innerHTML=Object.entries(m.tabs).filter(([k])=>!SECTS.includes(k)).map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join("");
   $("#tabs").hidden=SECTS.includes(tab);renderDock();
   $("#addLabel").textContent=mode==="anime"?"Ajouter un anime":"Ajouter un manga";
-  const sts=platOn()&&shortF?its.filter(isShort):its;   // « Courts » on: the counters count the short ones only (the owner, 2026-12-04)
+  const sts=its;   // the counters always show the totals, « Courts » or not (the owner, 2026-12-04)
   $("#stats").innerHTML=`<button type="button" data-gotab="vu" aria-current="${tab==="vu"}"><b>${sts.filter(x=>x.status==="vu"||x.status==="suite").length}</b>${mode==="anime"?"vus":"lus"}</button><button type="button" data-gotab="cours" aria-current="${tab==="cours"}"><b>${sts.filter(x=>x.status==="cours").length}</b>en cours</button><button type="button" data-gotab="voir" aria-current="${tab==="voir"}"><b>${sts.filter(x=>x.status==="voir").length}</b>${mode==="anime"?"à voir":"à lire"}</button>`;
   const feat=ranked()[0]||listFor("vu")[0]||its[0];
   $("#hero").innerHTML=feat?cover(feat.title,imgOf(feat)):"";
