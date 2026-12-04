@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// Your Anime Watchlist : chaque compte ne lit et ne modifie que sa propre liste (users/<son id>/...),
+// une fois son adresse e-mail confirmée, ou connecté avec Google / GitHub.
+// À coller dans Firebase > Firestore Database > Règles, puis « Publier ».
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{col}/{doc} {
+      function mine() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && (request.auth.token.email_verified == true
+            || request.auth.token.firebase.sign_in_provider in ['google.com', 'github.com']);
+      }
+      allow read, delete: if mine() && col in ['animes', 'mangas', 'hidden', 'prefs'];
+      allow create, update: if mine()
+        && col in ['animes', 'mangas', 'hidden', 'prefs']
+        && doc.matches('[A-Za-z0-9_-]{1,80}')
+        && request.resource.data.keys().hasOnly(['d'])
+        && request.resource.data.d is string
+        && request.resource.data.d.size() < 20000;
+    }
+  }
+}
