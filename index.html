@@ -26,7 +26,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="launch/750x1334.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/1242x2208.png">
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="launch/640x1136.png">
-<style>html,body{background:#0f1020}html.lt,html.lt body{background:#f3f4fa}</style>
+<style>:where(html,body){background:#0f1020}:where(html.lt,html.lt body){background:#f3f4fa}</style>
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("lt")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
@@ -518,7 +518,7 @@ header>.mode{grid-column:1}
 .thm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .thm:hover{border-color:var(--accent);color:var(--accent)}
 @media (prefers-reduced-motion:no-preference){.thm.spin svg{animation:thspin .45s ease-out}@keyframes thspin{from{transform:rotate(-120deg) scale(.4);opacity:0}}
-  html.th-anim,html.th-anim *{transition:background-color .3s,border-color .3s,color .3s!important}}
+  html.th-anim body *{transition:background-color .3s,border-color .3s,color .3s!important}}
 /* counters open their category */
 .stats>button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;padding:9px 12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);
   background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:border-color .15s,transform .15s}
@@ -1750,7 +1750,7 @@ paintTheme(false);
 /* the choice is kept with the account (doc prefs/theme), so it is the same at the next visit and on every device (the owner, 2026-12-04) */
 let prefStore=null;
 function setTheme(l,anim){if(l===light&&!anim)return;light=l;try{localStorage.setItem("theme",light?"light":"dark")}catch(e){}
-  const h=document.documentElement;if(anim){h.classList.add("th-anim");setTimeout(()=>h.classList.remove("th-anim"),350)}paintTheme(anim)}
+  const h=document.documentElement;if(anim){h.classList.add("th-anim");clearTimeout(setTheme.t);setTheme.t=setTimeout(()=>h.classList.remove("th-anim"),350)}paintTheme(anim)}
 $("#themeBtn").onclick=()=>{setTheme(!light,true);if(prefStore)prefStore.doc("theme").set({v:light?"light":"dark",at:Date.now()}).catch(e=>console.error(e))};
 /* fade the page content in when the category changes */
 function fadeView(){const v=$("#view");if(!v)return;v.classList.remove("fadein");void v.offsetWidth;v.classList.add("fadein")}
@@ -2963,6 +2963,7 @@ function signedOut(expired){
 
 /* ---------- boot ---------- */
 data.anime=loadLocal("anime");data.manga=loadLocal("manga");render();
+document.documentElement.classList.remove("lt");   // early start-screen colour only: the page's theme takes over
 for(const m of ["anime","manga"])loadDB(m).then(()=>{if(m===mode)render()}).catch(()=>{});
 // back from an e-mail link handled by Firebase's own page: ?verified=1 (address confirmed) or ?reset=1 (new password chosen)
 const BACK=(()=>{const q=new URLSearchParams(location.search),k=q.has("verified")?"verified":q.has("reset")?"reset":null;
