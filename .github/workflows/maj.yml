@@ -1,0 +1,31 @@
+name: Mise à jour du lundi
+on:
+  schedule:
+    - cron: '30 2 * * 1'      # every Monday, 3:30 in Paris in winter (4:30 in summer)
+  workflow_dispatch:          # « Run workflow » button to start it by hand
+permissions:
+  contents: write
+concurrency:
+  group: maj
+  cancel-in-progress: false
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - name: Mise à jour des données (AniList, JustWatch, Wikidata, ADN, MangaUpdates)
+        run: python3 maj/run.py "$RUNNER_TEMP/w"
+      - name: Publier sur le site
+        run: |
+          git config user.name "Warnoux953"
+          git config user.email "260266818+Warnoux953@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "rien de nouveau"; exit 0; fi
+          git commit -q -m "Mise à jour du $(date +%d/%m/%Y)"
+          git pull -q --rebase origin main || true
+          git push -q origin HEAD:main

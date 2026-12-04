@@ -1,0 +1,128 @@
+"""Weekly update of the site's data (every Monday, GitHub Actions, see .github/workflows/maj.yml). No AI anywhere:
+AniList, JustWatch France, Wikidata, ADN, MangaUpdates. Same steps as the update of the Claude page.
+Each step works on a copy (WORK/data); a step that fails keeps last week's files of that step. Nothing is copied back
+to the site if the final checks fail.
+usage: python3 maj/run.py WORK"""
+import glob, json, os, shutil, subprocess, sys, time
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+T = os.path.join(REPO, 'maj'); ST = os.path.join(T, 'donnees')
+W = os.path.abspath(sys.argv[1]); D = os.path.join(W, 'data'); G = os.path.join(W, 'g')
+PY = sys.executable
+ENV = dict(os.environ, SITE='1', PYTHONUNBUFFERED='1')
+failed = []
+
+def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
+
+def start(name, args, env=None, cwd=None):
+    log('▶', name)
+    return name, subprocess.Popen([PY, *args], env=dict(ENV, **(env or {})), cwd=cwd or W)
+
+def wait(job, keep=()):
+    """keep: files of DIR put back as they were if the step fails"""
+    name, p = job
+    if p.wait() != 0:
+        failed.append(name); log('✗', name, 'a échoué : les fichiers de la semaine dernière sont gardés')
+        for f in keep:
+            b = os.path.join(W, 'snap', f)
+            if os.path.exists(b): shutil.copy(b, os.path.join(D, f))
+    else:
+        log('✓', name)
+    return p.returncode == 0
+
+def snap(*files):
+    os.makedirs(os.path.join(W, 'snap'), exist_ok=True)
+    for f in files:
+        if os.path.exists(os.path.join(D, f)): shutil.copy(os.path.join(D, f), os.path.join(W, 'snap', f))
+
+def run(name, args, keep=(), env=None):
+    snap(*keep); return wait(start(name, args, env), keep)
+
+A = ('animes.json', 'animes-core.json', 'animes-names.json')
+s = lambda f: os.path.join(T, f)
+
+# --- work copy of the site's data
+shutil.rmtree(W, ignore_errors=True); os.makedirs(D)
+served = sorted(os.path.basename(f) for f in glob.glob(os.path.join(REPO, '*.json')))
+for f in served: shutil.copy(os.path.join(REPO, f), D)
+for d in ('info', 'order'): shutil.copytree(os.path.join(REPO, d), os.path.join(D, d))
+for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(ST, f), D)
+shutil.copy(os.path.join(ST, 'rel.json'), W); shutil.copy(os.path.join(ST, 'poster_src.json'), W)
+rows0 = len(json.load(open(os.path.join(D, 'animes.json'), encoding='utf-8')))
+mu0 = len(json.load(open(os.path.join(D, 'mu_counts.json')))['rows'])
+
+# 1. new animes, doubles
+run('nouveaux animes (AniList)', [s('refresh_new.py'), D, '100'], A)
+run('doublons', [s('dedupe.py'), D, '--apply'], A + ('posters_fr.json', 'fr_titles.json'))
+
+# 2. ongoing animes (1 h) while the genres (on a copy) and the manga chapters run
+os.makedirs(G); [shutil.copy(os.path.join(D, f), G) for f in ('animes.json', 'mangas.json')]
+snap(*A); on = start('animes en cours (AniList, ~1 h)', [s('refresh_ongoing.py'), D])
+ga = start('genres animes (AniList)', [s('build_genres.py'), G, '30000'], {'ONLY': 'ANIME', 'PAUSE': '3'})
+gm = start('genres mangas (AniList)', [s('build_genres.py'), G, '12000'], {'ONLY': 'MANGA', 'PAUSE': '3'})
+snap('mu_counts.json')
+mu = start('chapitres mangas (MangaUpdates)', [s('mu_fetch.py'), os.path.join(D, 'mangas.json'), '-', os.path.join(W, 'mu_out.json'), '', os.path.join(ST, 'mu_ids.json')], {'PAUSE': '0.4'})
+wait(on, A)
+
+# 3. platforms (JustWatch France, Wikidata), ADN, French names, platform lists, popularity
+run('plateformes (JustWatch, Wikidata)', [s('refresh_platforms.py'), D], A)
+run('ADN', [s('add_adn.py'), D])
+run('noms français', [s('build_frtitles.py'), D, os.path.join(W, 'jw_titles.json'), os.path.join(W, 'adn_titles.json')], ('fr_titles.json',))
+run('listes des plateformes', [s('build_plats.py'), D], ('plats.json',))
+run('popularité (AniList)', [s('set_popularity.py'), D, os.path.join(W, 'pop')], A)
+run('calendrier (AniList)', [s('build_airing.py'), D], ('airing.json',))
+run('horaires ADN', [s('build_adn.py'), D], ('adn.json',))
+run('suites annoncées (AniList)', [s('build_next.py'), D], ('next.json',))
+
+# 4. manga chapters
+if wait(mu):
+    ok = run('chapitres mangas (sorties)', [s('mu_rel.py'), os.path.join(D, 'mangas.json'), os.path.join(W, 'mu_out.json'), os.path.join(W, 'mu_rel.json')], env={'PAUSE': '1.0'})
+    if run('chapitres mangas (comptes)', [s('mu_counts.py'), os.path.join(D, 'mangas.json'), os.path.join(W, 'mu_out.json'), os.path.join(D, 'mu_counts.json')] + ([os.path.join(W, 'mu_rel.json')] if ok else []), ('mu_counts.json',)):
+        if len(json.load(open(os.path.join(D, 'mu_counts.json')))['rows']) < mu0 / 2:
+            failed.append('chapitres mangas (trop peu)'); shutil.copy(os.path.join(W, 'snap', 'mu_counts.json'), D)
+
+# 5. genres, watch order, links
+if wait(ga) & wait(gm):
+    for f in ('genres.anime.json', 'genres.manga.json', 'full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(G, f), D)
+    run('genres', [s('build_genres.py'), D], ('genres.json',), {'MERGE': '1'})
+    run('ordre de visionnage, liens', [s('build_links.py'), D], ('links.json', 'mal.json'))
+else:
+    for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(ST, f), D)
+
+# 6. posters in Latin letters (JustWatch) and covers of the new animes
+if run('affiches (JustWatch)', [s('refresh_posters.py'), os.path.join(D, 'animes.json'), os.path.join(D, 'fr_titles.json'), os.path.join(D, 'posters_fr.json'), os.path.join(W, 'poster_src.json'), os.path.join(W, 'posters')]) or os.path.exists(os.path.join(W, 'new_posters.json')):
+    run('affiches du site', [s('site_posters.py'), os.path.join(D, 'posters.a.json'), os.path.join(W, 'new_posters.json'), os.path.join(W, 'posters', 'chosen.json'), os.path.join(W, 'poster_src.json')], ('posters.a.json',))
+
+# 7. sequels that are another row, episodes already out
+if run('suites (AniList)', [s('al_rel.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json')]):
+    run('suites', [s('build_seq.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'animes.json'), os.path.join(D, 'seq.json')], ('seq.json',))
+if run('épisodes sortis (AniList)', [s('fetch_live.py'), D, os.path.join(W, 'live.json')]):
+    run('épisodes sortis', [s('decide2.py'), D, os.path.join(W, 'live.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'airing.json'), os.path.join(W, 'eps.json'), '--apply'], A)
+run('découpage', [s('split_db.py'), D], A)
+
+# --- checks before anything goes to the site
+def j(f): return json.load(open(os.path.join(D, f), encoding='utf-8'))
+errs = []
+for f in served + [os.path.relpath(x, D) for x in glob.glob(os.path.join(D, 'info', '*.json')) + glob.glob(os.path.join(D, 'order', '*.json'))]:
+    try: j(f)
+    except Exception as e: errs.append(f'{f} illisible ({e})')
+if not errs:
+    rows = j('animes.json')
+    if len(rows) < rows0: errs.append(f'animes.json a perdu des lignes ({rows0} → {len(rows)})')
+    for f in ('animes-core.json', 'animes-names.json'):
+        if len(j(f)) != len(rows): errs.append(f'{f} n\'a pas le même nombre de lignes que animes.json')
+    if len(j('airing.json')['rows']) < 20: errs.append('airing.json presque vide')
+    if len(j('next.json')) < 100: errs.append('next.json presque vide')
+    if not (rows[43].get('t') or '').startswith('One Piece'): errs.append('ligne 43 n\'est plus One Piece')
+    if j('fr_titles.json').get('45') != "L'Attaque des Titans": errs.append('nom français de L\'Attaque des Titans perdu')
+log('étapes en échec :', ', '.join(failed) or 'aucune')
+if errs:
+    log('CONTRÔLES EN ÉCHEC, rien n\'est mis sur le site :'); [log(' -', e) for e in errs]; sys.exit(1)
+
+# --- copy back: the site's own files, and what next week starts from
+for f in served: shutil.copy(os.path.join(D, f), REPO)
+for d in ('info', 'order'): shutil.copytree(os.path.join(D, d), os.path.join(REPO, d), dirs_exist_ok=True)
+for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(D, f), ST)
+shutil.copy(os.path.join(W, 'rel.json'), ST)
+shutil.copy(os.path.join(W, 'poster_src.json'), ST)
+log('fini')
+if len(failed) > 3: sys.exit(2)   # many sources down: the job shows red so the owner gets an e-mail
