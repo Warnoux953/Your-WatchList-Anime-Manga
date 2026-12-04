@@ -1,11 +1,13 @@
 """Weekly update of the site's data (every Monday, GitHub Actions, see .github/workflows/maj.yml). No AI anywhere:
-AniList, JustWatch France, Wikidata, ADN, MangaUpdates. Same steps as the update of the Claude page.
+AniList, JustWatch France, Wikidata, ADN, MangaUpdates. Same steps every week, nothing to do by hand.
 Each step works on a copy (WORK/data); a step that fails keeps last week's files of that step. Nothing is copied back
 to the site if the final checks fail.
-usage: python3 maj/run.py WORK"""
+usage: python3 maj/run.py WORK [--petite]
+--petite (the other nights): only the release calendar, ADN times, announced sequels and the episodes already out."""
 import glob, json, os, shutil, subprocess, sys, time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(REPO, 'maj'); ST = os.path.join(T, 'donnees')
+PETITE = '--petite' in sys.argv
 W = os.path.abspath(sys.argv[1]); D = os.path.join(W, 'data'); G = os.path.join(W, 'g')
 PY = sys.executable
 ENV = dict(os.environ, SITE='1', PYTHONUNBUFFERED='1')
@@ -50,51 +52,55 @@ shutil.copy(os.path.join(ST, 'rel.json'), W); shutil.copy(os.path.join(ST, 'post
 rows0 = len(json.load(open(os.path.join(D, 'animes.json'), encoding='utf-8')))
 mu0 = len(json.load(open(os.path.join(D, 'mu_counts.json')))['rows'])
 
-# 1. new animes, doubles
-run('nouveaux animes (AniList)', [s('refresh_new.py'), D, '100'], A)
-run('doublons', [s('dedupe.py'), D, '--apply'], A + ('posters_fr.json', 'fr_titles.json'))
+if not PETITE:
+    # 1. new animes, doubles
+    run('nouveaux animes (AniList)', [s('refresh_new.py'), D, '100'], A)
+    run('doublons', [s('dedupe.py'), D, '--apply'], A + ('posters_fr.json', 'fr_titles.json'))
 
-# 2. ongoing animes (1 h) while the genres (on a copy) and the manga chapters run
-os.makedirs(G); [shutil.copy(os.path.join(D, f), G) for f in ('animes.json', 'mangas.json')]
-snap(*A); on = start('animes en cours (AniList, ~1 h)', [s('refresh_ongoing.py'), D])
-ga = start('genres animes (AniList)', [s('build_genres.py'), G, '30000'], {'ONLY': 'ANIME', 'PAUSE': '3'})
-gm = start('genres mangas (AniList)', [s('build_genres.py'), G, '12000'], {'ONLY': 'MANGA', 'PAUSE': '3'})
-snap('mu_counts.json')
-mu = start('chapitres mangas (MangaUpdates)', [s('mu_fetch.py'), os.path.join(D, 'mangas.json'), '-', os.path.join(W, 'mu_out.json'), '', os.path.join(ST, 'mu_ids.json')], {'PAUSE': '0.4'})
-wait(on, A)
+    # 2. ongoing animes (1 h) while the genres (on a copy) and the manga chapters run
+    os.makedirs(G); [shutil.copy(os.path.join(D, f), G) for f in ('animes.json', 'mangas.json')]
+    snap(*A); on = start('animes en cours (AniList, ~1 h)', [s('refresh_ongoing.py'), D])
+    ga = start('genres animes (AniList)', [s('build_genres.py'), G, '30000'], {'ONLY': 'ANIME', 'PAUSE': '3'})
+    gm = start('genres mangas (AniList)', [s('build_genres.py'), G, '12000'], {'ONLY': 'MANGA', 'PAUSE': '3'})
+    snap('mu_counts.json')
+    mu = start('chapitres mangas (MangaUpdates)', [s('mu_fetch.py'), os.path.join(D, 'mangas.json'), '-', os.path.join(W, 'mu_out.json'), '', os.path.join(ST, 'mu_ids.json')], {'PAUSE': '0.4'})
+    wait(on, A)
 
-# 3. platforms (JustWatch France, Wikidata), ADN, French names, platform lists, popularity
-run('plateformes (JustWatch, Wikidata)', [s('refresh_platforms.py'), D], A)
-run('ADN', [s('add_adn.py'), D])
-run('noms français', [s('build_frtitles.py'), D, os.path.join(W, 'jw_titles.json'), os.path.join(W, 'adn_titles.json')], ('fr_titles.json',))
-run('listes des plateformes', [s('build_plats.py'), D], ('plats.json',))
-run('popularité (AniList)', [s('set_popularity.py'), D, os.path.join(W, 'pop')], A)
+    # 3. platforms (JustWatch France, Wikidata), ADN, French names, platform lists, popularity
+    run('plateformes (JustWatch, Wikidata)', [s('refresh_platforms.py'), D], A)
+    run('ADN', [s('add_adn.py'), D])
+    run('noms français', [s('build_frtitles.py'), D, os.path.join(W, 'jw_titles.json'), os.path.join(W, 'adn_titles.json')], ('fr_titles.json',))
+    run('listes des plateformes', [s('build_plats.py'), D], ('plats.json',))
+    run('popularité (AniList)', [s('set_popularity.py'), D, os.path.join(W, 'pop')], A)
+
+    # 4. manga chapters
+    if wait(mu):
+        ok = run('chapitres mangas (sorties)', [s('mu_rel.py'), os.path.join(D, 'mangas.json'), os.path.join(W, 'mu_out.json'), os.path.join(W, 'mu_rel.json')], env={'PAUSE': '1.0'})
+        if run('chapitres mangas (comptes)', [s('mu_counts.py'), os.path.join(D, 'mangas.json'), os.path.join(W, 'mu_out.json'), os.path.join(D, 'mu_counts.json')] + ([os.path.join(W, 'mu_rel.json')] if ok else []), ('mu_counts.json',)):
+            if len(json.load(open(os.path.join(D, 'mu_counts.json')))['rows']) < mu0 / 2:
+                failed.append('chapitres mangas (trop peu)'); shutil.copy(os.path.join(W, 'snap', 'mu_counts.json'), D)
+
+    # 5. genres, watch order, links
+    if wait(ga) & wait(gm):
+        for f in ('genres.anime.json', 'genres.manga.json', 'full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(G, f), D)
+        run('genres', [s('build_genres.py'), D], ('genres.json',), {'MERGE': '1'})
+        run('ordre de visionnage, liens', [s('build_links.py'), D], ('links.json', 'mal.json'))
+    else:
+        for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(ST, f), D)
+
+    # 6. posters in Latin letters (JustWatch) and covers of the new animes
+    if run('affiches (JustWatch)', [s('refresh_posters.py'), os.path.join(D, 'animes.json'), os.path.join(D, 'fr_titles.json'), os.path.join(D, 'posters_fr.json'), os.path.join(W, 'poster_src.json'), os.path.join(W, 'posters')]) or os.path.exists(os.path.join(W, 'new_posters.json')):
+        run('affiches du site', [s('site_posters.py'), os.path.join(D, 'posters.a.json'), os.path.join(W, 'new_posters.json'), os.path.join(W, 'posters', 'chosen.json'), os.path.join(W, 'poster_src.json')], ('posters.a.json',))
+
+# release calendar, ADN times, announced sequels (every night)
 run('calendrier (AniList)', [s('build_airing.py'), D], ('airing.json',))
 run('horaires ADN', [s('build_adn.py'), D], ('adn.json',))
 run('suites annoncées (AniList)', [s('build_next.py'), D], ('next.json',))
 
-# 4. manga chapters
-if wait(mu):
-    ok = run('chapitres mangas (sorties)', [s('mu_rel.py'), os.path.join(D, 'mangas.json'), os.path.join(W, 'mu_out.json'), os.path.join(W, 'mu_rel.json')], env={'PAUSE': '1.0'})
-    if run('chapitres mangas (comptes)', [s('mu_counts.py'), os.path.join(D, 'mangas.json'), os.path.join(W, 'mu_out.json'), os.path.join(D, 'mu_counts.json')] + ([os.path.join(W, 'mu_rel.json')] if ok else []), ('mu_counts.json',)):
-        if len(json.load(open(os.path.join(D, 'mu_counts.json')))['rows']) < mu0 / 2:
-            failed.append('chapitres mangas (trop peu)'); shutil.copy(os.path.join(W, 'snap', 'mu_counts.json'), D)
-
-# 5. genres, watch order, links
-if wait(ga) & wait(gm):
-    for f in ('genres.anime.json', 'genres.manga.json', 'full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(G, f), D)
-    run('genres', [s('build_genres.py'), D], ('genres.json',), {'MERGE': '1'})
-    run('ordre de visionnage, liens', [s('build_links.py'), D], ('links.json', 'mal.json'))
-else:
-    for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(ST, f), D)
-
-# 6. posters in Latin letters (JustWatch) and covers of the new animes
-if run('affiches (JustWatch)', [s('refresh_posters.py'), os.path.join(D, 'animes.json'), os.path.join(D, 'fr_titles.json'), os.path.join(D, 'posters_fr.json'), os.path.join(W, 'poster_src.json'), os.path.join(W, 'posters')]) or os.path.exists(os.path.join(W, 'new_posters.json')):
-    run('affiches du site', [s('site_posters.py'), os.path.join(D, 'posters.a.json'), os.path.join(W, 'new_posters.json'), os.path.join(W, 'posters', 'chosen.json'), os.path.join(W, 'poster_src.json')], ('posters.a.json',))
-
-# 7. sequels that are another row, episodes already out
-if run('suites (AniList)', [s('al_rel.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json')]):
-    run('suites', [s('build_seq.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'animes.json'), os.path.join(D, 'seq.json')], ('seq.json',))
+# 7. sequels that are another row (Mondays), episodes already out (every night)
+if not PETITE:
+    if run('suites (AniList)', [s('al_rel.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json')]):
+        run('suites', [s('build_seq.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'animes.json'), os.path.join(D, 'seq.json')], ('seq.json',))
 if run('épisodes sortis (AniList)', [s('fetch_live.py'), D, os.path.join(W, 'live.json')]):
     run('épisodes sortis', [s('decide2.py'), D, os.path.join(W, 'live.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'airing.json'), os.path.join(W, 'eps.json'), '--apply'], A)
 run('découpage', [s('split_db.py'), D], A)
