@@ -889,7 +889,11 @@ function watchMin(x){const r=rowOf(x,"anime");if(!r)return null;const ep=(r.st2=
 const tKey=x=>{const m=watchMin(x);return m==null?Infinity:m},tKeyL=x=>{const m=watchMin(x);return m==null?-1:m};   // unknown last both ways
 // « Pour être à jour » (the owner, 2026-12-04: « dans en cours, un classement par temps restant avant d'être à jour »):
 // episodes already out and not seen yet x minutes per episode; unknown last both ways
-function leftMin(x){const t=totalOf(x,"anime");if(!t)return null;const r=rowOf(x,"anime");return Math.max(0,t-epOf(x))*((r&&r.du)||EPMIN)}
+// time left before being up to date: episodes left (the per-row length is kept only for short formats, it is unreliable above),
+// or for a film / special without episodes its own length
+function leftMin(x){const r=rowOf(x,"anime");if(!r)return null;const t=totalOf(x,"anime");
+  if(t)return Math.max(0,t-epOf(x))*(r.du&&r.du<10?r.du:EPMIN);
+  const f=(r.c||[0,0])[1]||0;return r.dx!=null?r.dx:f?f*FILMMIN:null}
 const rKey=x=>{const m=leftMin(x);return m==null?Infinity:m},rKeyL=x=>{const m=leftMin(x);return m==null?-1:m};
 const relKey=x=>{const d=nextOfRow(rowOf(x,"anime"));if(!d||!d[0])return Infinity;   // no date: last; a month or a year only: its end
   return d[1]&&d[2]?new Date(d[0],d[1]-1,d[2]).getTime():d[1]?new Date(d[0],d[1],0).getTime():new Date(d[0],11,31).getTime()};
