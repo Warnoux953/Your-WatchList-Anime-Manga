@@ -12,25 +12,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Watchlist">
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}@media (prefers-reduced-motion:no-preference){.quick.plus.bump{animation:pbump .35s ease-out}@keyframes pbump{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.94)}100%{transform:scale(1)}}
-.plus-fly{position:fixed;z-index:60;transform:translate(-50%,0);pointer-events:none;font-weight:800;font-size:.95rem;color:var(--accent);animation:pfly .8s ease-out forwards}
-@keyframes pfly{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}}
-
-.seg.two{grid-template-columns:1fr 1fr}
-label.chk{flex-direction:row;align-items:center;gap:8px;font-weight:600;letter-spacing:0;cursor:pointer}
-label.chk input{width:18px;height:18px;padding:0;accent-color:var(--accent)}
-.hint.err{color:var(--accent);font-weight:700}
-.hint.ok{color:var(--s-vu);font-weight:700}
-input:disabled{opacity:.6}
-.idp{display:grid;gap:8px}
-.idp .btn{white-space:normal}
-.idp-or{text-align:center;margin:2px 0}
-</style>
-</head>
-<body>
-</head><body>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>html,body{background:#0f1020}html.lt,html.lt body{background:#f3f4fa}</style>
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.add("lt")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: poster-first. Sticky header with mode switch + tabs; ranking as large-number list, other tabs as poster grid */
 :root{
@@ -609,7 +595,22 @@ html[data-cat="calendrier"]{--tint:var(--s-cours)}html[data-cat="decouvrir"]{--t
 .imeta:empty{display:none}
 .imeta .linkbtn{font-size:.8rem;font-weight:800}
 .imeta .pill{color:var(--fg);border-color:var(--line);background:var(--raise)}
+
+.seg.two{grid-template-columns:1fr 1fr}
+label.chk{flex-direction:row;align-items:center;gap:8px;font-weight:600;letter-spacing:0;cursor:pointer}
+label.chk input{width:18px;height:18px;padding:0;accent-color:var(--accent)}
+.hint.err{color:var(--accent);font-weight:700}
+.hint.ok{color:var(--s-vu);font-weight:700}
+input:disabled{opacity:.6}
+.idp{display:grid;gap:8px}
+.idp .btn{white-space:normal}
+.idp-or{text-align:center;margin:2px 0}
+img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}@media (prefers-reduced-motion:no-preference){.quick.plus.bump{animation:pbump .35s ease-out}@keyframes pbump{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+.plus-fly{position:fixed;z-index:60;transform:translate(-50%,0);pointer-events:none;font-weight:800;font-size:.95rem;color:var(--accent);animation:pfly .8s ease-out forwards}
+@keyframes pfly{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}}
 </style>
+</head>
+<body>
 <div id="tint" aria-hidden="true"></div>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-in"><b class="sp-t">Your <em id="spM">Anime</em> Watchlist</b><span class="sp-bar"><i></i></span></div></div>
 <script src="config.js"></script>
@@ -2975,10 +2976,5 @@ addEventListener("storage",e=>{
 
 </script>
 
-
-
-
-
-</body></html>
 </body>
 </html>
