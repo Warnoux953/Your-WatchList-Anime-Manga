@@ -61,15 +61,19 @@ if '--test' in sys.argv:   # « test » button: can each source be reached from 
     tryit('JustWatch images', 'https://images.justwatch.com/poster/155725483/s592/cowboy-bebop.webp')
     # JustWatch under load (10 at a time, like the platforms step)
     import collections, concurrent.futures as cf, urllib.error
-    rows = json.load(open(os.path.join(REPO, 'animes.json'), encoding='utf-8'))[:300]
+    rows = json.load(open(os.path.join(REPO, 'animes.json'), encoding='utf-8'))[:int(os.environ.get('JWN', '300'))]
     codes = collections.Counter(); t = time.time()
     def one(r):
         b = json.dumps({'query': '{popularTitles(country:FR,first:5,filter:{searchQuery:%s}){edges{node{id}}}}' % json.dumps(r['t'])}).encode()
         try: urllib.request.urlopen(urllib.request.Request('https://apis.justwatch.com/graphql', data=b, headers={'content-type': 'application/json', 'User-Agent': 'watchlist-builder/1.0'}), timeout=30); codes[200] += 1
         except urllib.error.HTTPError as e: codes[e.code] += 1
         except Exception as e: codes[type(e).__name__] += 1
-    with cf.ThreadPoolExecutor(10) as ex: list(ex.map(one, rows))
-    log('JustWatch 300 recherches', dict(codes), '%.0fs' % (time.time() - t))
+    time.sleep(70)   # after the earlier test
+    for th in (1, 2, 4):
+        codes.clear(); t = time.time()
+        with cf.ThreadPoolExecutor(th) as ex: list(ex.map(one, rows))
+        log('JustWatch', len(rows), 'recherches,', th, 'à la fois :', dict(codes), '%.0fs' % (time.time() - t)); time.sleep(70)
+    log('JustWatch', dict(codes), '%.0fs' % (time.time() - t))
     sys.exit()
 A = ('animes.json', 'animes-core.json', 'animes-names.json')
 s = lambda f: os.path.join(T, f)
