@@ -875,7 +875,7 @@ function rateBar(hint){
 }
 const pkey=x=>typeof x.pos==="number"?x.pos:(x.addedAt||0);   // order in En cours / À voir / Attente suite
 const okey=t=>t==="vu"?vkey:pkey;
-const SORTS=[["","Mon ordre"],["nom","Nom (A → Z)"],["ajout","Ajout récent"],["ancien","Ajout le plus ancien"],["sortie","Prochaine sortie"],["temps","Tout voir : court → long"],["tempsl","Tout voir : long → court"],["reste","Pour être à jour : court → long"],["restel","Pour être à jour : long → court"],["tomes","Tomes : peu → beaucoup"],["tomesl","Tomes : beaucoup → peu"],["chap","Chapitres : peu → beaucoup"],["chapl","Chapitres : beaucoup → peu"]];
+const SORTS=[["","Mon ordre"],["nom","Nom (A → Z)"],["ajout","Ajout récent"],["ancien","Ajout le plus ancien"],["sortie","Prochaine sortie"],["temps","Tout voir : court → long"],["tempsl","Tout voir : long → court"],["reste","Temps restant pour être à jour : le moins d'abord"],["restel","Temps restant pour être à jour : le plus d'abord"],["tomes","Tomes : peu → beaucoup"],["tomesl","Tomes : beaucoup → peu"],["chap","Chapitres : peu → beaucoup"],["chapl","Chapitres : beaucoup → peu"]];
 // mangas « À lire » by volumes or chapters (the owner, 2026-12-03: « classer les à lire dans les manga selon leurs nombre de tome/chapitre »), both ways, unknown last
 const MSORT={tomes:"vo",tomesl:"vo",chap:"ch",chapl:"ch"};
 const mCount=(x,f)=>{const r=rowOf(x,"manga");return r&&r[f]>0?r[f]:null};
