@@ -1045,7 +1045,7 @@ async function loadPlats(list){
 }
 function platChips(full){
   const known=full.every(x=>platOf[x.id]),base=shortF?full.filter(isShort):full,n=k=>base.filter(x=>onPlat(x,k)).length;   // each count follows the other filter (the owner, 2026-12-04)
-  return `<div class="pchips" role="group" aria-label="Filtrer par plateforme"><button type="button" class="chip" data-plat="" aria-pressed="${!platF}">Tout</button>${PLATS.map(([k,l])=>`<button type="button" class="chip" data-plat="${k}" aria-pressed="${platF===k}">${l}${known?" "+n(k):""}</button>`).join("")}<button type="button" class="chip sep" data-short aria-pressed="${shortF}" title="12 épisodes ou moins">Courts ${(platF&&known?full.filter(x=>onPlat(x,platF)):full).filter(isShort).length}</button></div>`;
+  return `<div class="pchips" role="group" aria-label="Filtrer par plateforme"><button type="button" class="chip" data-plat="" aria-pressed="${!platF}">Tout</button>${PLATS.map(([k,l])=>`<button type="button" class="chip" data-plat="${k}" aria-pressed="${platF===k}">${l}${known?" "+n(k):""}</button>`).join("")}<button type="button" class="chip sep" data-short aria-pressed="${shortF}" title="12 épisodes ou moins">Courts ${full.filter(isShort).length}</button></div>`;
 }
 
 async function platsFor(list){          // platOf for these items (info files of the fiche), no render
