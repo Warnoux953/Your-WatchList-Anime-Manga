@@ -618,7 +618,7 @@ input:disabled{opacity:.6}
 .idp{display:grid;gap:8px}
 .idp .btn{white-space:normal}
 .idp-or{text-align:center;margin:2px 0}
-img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}@media (prefers-reduced-motion:no-preference){.quick.plus.bump{animation:pbump .35s ease-out}@keyframes pbump{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}@media (prefers-reduced-motion:no-preference){.quick.plus.bump{animation:pbump .35s ease-out}@keyframes pbump{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.94)}100%{transform:scale(1)}}
 .plus-fly{position:fixed;z-index:60;transform:translate(-50%,0);pointer-events:none;font-weight:800;font-size:.95rem;color:var(--accent);animation:pfly .8s ease-out forwards}
 @keyframes pfly{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}}
 </style>
