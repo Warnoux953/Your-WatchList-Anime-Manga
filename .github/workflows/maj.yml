@@ -3,12 +3,13 @@ on:
   schedule:
     - cron: '0 3 * * 1'        # Monday 4:00 in Paris (5:00 in summer): the big update
     - cron: '0 3 * * 0,2-6'    # the other nights at 4:00: calendar, episodes out, ADN times, announced sequels
+    - cron: '20 * * * *'       # every hour: platforms of about 60 animes (JustWatch allows ~100 searches a run), oldest checked first
   workflow_dispatch:            # « Run workflow » button to start it by hand
     inputs:
       mode:
-        description: 'grosse (tout, ~3 h), petite (~3 min) ou test (les sources répondent ?)'
+        description: 'grosse (tout, ~1 h 30), petite (~3 min), plateformes (~1 min) ou test (les sources répondent ?)'
         type: choice
-        options: [grosse, petite, test]
+        options: [grosse, petite, plateformes, test]
         default: petite
 permissions:
   contents: write
@@ -29,6 +30,8 @@ jobs:
         run: |
           if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.mode }}" = "grosse" ]; then
             python3 maj/run.py "$RUNNER_TEMP/w"
+          elif [ "${{ github.event.schedule }}" = "20 * * * *" ] || [ "${{ inputs.mode }}" = "plateformes" ]; then
+            python3 maj/run.py "$RUNNER_TEMP/w" --plateformes
           elif [ "${{ inputs.mode }}" = "test" ]; then
             python3 maj/run.py "$RUNNER_TEMP/w" --test
           else

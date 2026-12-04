@@ -7,10 +7,11 @@ usage: python3 maj/run.py WORK [--petite]
 import glob, json, os, shutil, subprocess, sys, time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(REPO, 'maj'); ST = os.path.join(T, 'donnees')
-PETITE = '--petite' in sys.argv
+PETITE = '--petite' in sys.argv or '--plateformes' in sys.argv
+PLAT = '--plateformes' in sys.argv   # every hour: only the platforms (about 60 animes a time)
 W = os.path.abspath(sys.argv[1]); D = os.path.join(W, 'data'); G = os.path.join(W, 'g')
 PY = sys.executable
-ENV = dict(os.environ, SITE='1', PYTHONUNBUFFERED='1')
+ENV = dict(os.environ, SITE='1', PYTHONUNBUFFERED='1', JW_DONE=os.path.join(os.path.abspath(sys.argv[1]), 'jw_done.json'))
 failed = []
 
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
@@ -84,7 +85,9 @@ served = sorted(os.path.basename(f) for f in glob.glob(os.path.join(REPO, '*.jso
 for f in served: shutil.copy(os.path.join(REPO, f), D)
 for d in ('info', 'order'): shutil.copytree(os.path.join(REPO, d), os.path.join(D, d))
 for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(ST, f), D)
-shutil.copy(os.path.join(ST, 'rel.json'), W); shutil.copy(os.path.join(ST, 'poster_src.json'), W)
+shutil.copy(os.path.join(ST, 'rel.json'), W)
+if os.path.exists(os.path.join(ST, 'jw_done.json')): shutil.copy(os.path.join(ST, 'jw_done.json'), W)
+shutil.copy(os.path.join(ST, 'poster_src.json'), W)
 rows0 = len(json.load(open(os.path.join(D, 'animes.json'), encoding='utf-8')))
 mu0 = len(json.load(open(os.path.join(D, 'mu_counts.json')))['rows'])
 
@@ -129,15 +132,15 @@ if not PETITE:
     # 6. posters in Latin letters (JustWatch) and covers of the new animes
     if run('affiches (JustWatch)', limit=45, args=[s('refresh_posters.py'), os.path.join(D, 'animes.json'), os.path.join(D, 'fr_titles.json'), os.path.join(D, 'posters_fr.json'), os.path.join(W, 'poster_src.json'), os.path.join(W, 'posters')]) or os.path.exists(os.path.join(W, 'new_posters.json')):
         run('affiches du site', [s('site_posters.py'), os.path.join(D, 'posters.a.json'), os.path.join(W, 'new_posters.json'), os.path.join(W, 'posters', 'chosen.json'), os.path.join(W, 'poster_src.json')], ('posters.a.json',))
-run('calendrier (AniList)', [s('build_airing.py'), D], ('airing.json',))
-run('horaires ADN', [s('build_adn.py'), D], ('adn.json',))
-run('suites annoncées (AniList)', [s('build_next.py'), D], ('next.json',))
+if not PLAT: run('calendrier (AniList)', [s('build_airing.py'), D], ('airing.json',))
+if not PLAT: run('horaires ADN', [s('build_adn.py'), D], ('adn.json',))
+if not PLAT: run('suites annoncées (AniList)', [s('build_next.py'), D], ('next.json',))
 
 # 7. sequels that are another row (Mondays), episodes already out (every night)
 if not PETITE:
     if run('suites (AniList)', [s('al_rel.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json')]):
         run('suites', [s('build_seq.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'animes.json'), os.path.join(D, 'seq.json')], ('seq.json',))
-if run('épisodes sortis (AniList)', [s('fetch_live.py'), D, os.path.join(W, 'live.json')]):
+if not PLAT and run('épisodes sortis (AniList)', [s('fetch_live.py'), D, os.path.join(W, 'live.json')]):
     run('épisodes sortis', [s('decide2.py'), D, os.path.join(W, 'live.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'airing.json'), os.path.join(W, 'eps.json'), '--apply'], A)
 run('découpage', [s('split_db.py'), D], A)
 
@@ -166,5 +169,6 @@ for d in ('info', 'order'): shutil.copytree(os.path.join(D, d), os.path.join(REP
 for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(D, f), ST)
 shutil.copy(os.path.join(W, 'rel.json'), ST)
 shutil.copy(os.path.join(W, 'poster_src.json'), ST)
+if os.path.exists(os.path.join(W, 'jw_done.json')): shutil.copy(os.path.join(W, 'jw_done.json'), ST)
 log('fini')
 if len(failed) > 3: sys.exit(2)   # many sources down: the job shows red so the owner gets an e-mail

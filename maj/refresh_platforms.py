@@ -35,11 +35,16 @@ def job(k):
 # on GitHub (SITE): one at a time, the rows that change first (new animes, airing, announced, recent), then a seventh of
 # the others in turn; it stops when JustWatch says « too many requests », the rows not reached keep what they had
 order = range(len(rows))
+DONEF = os.environ.get('JW_DONE')       # {row: day it was last checked}: the rows checked longest ago go first
+done = json.load(open(DONEF)) if DONEF and os.path.exists(DONEF) else {}
+today = int(time.time() // 86400)
 if os.environ.get('SITE'):
-    yr, day = time.gmtime().tm_year, time.gmtime().tm_yday
+    yr = time.gmtime().tm_year
     hot = lambda r: r.get('st2') in ('on', 'up', 'nx') or ((r.get('d1') or [0])[0] or 0) >= yr - 1
-    order = sorted((k for k in range(len(rows)) if rows[k].get('dup') is None and (hot(rows[k]) or k % 7 == day % 7)),
-                   key=lambda k: (k < len(rows) - 50, not hot(rows[k]), rows[k].get('pr') or 10 ** 9, k))
+    # never checked first, then by age; new, airing, announced and recent animes count 7 times older (checked ~weekly)
+    age = lambda k: (today - done[str(k)]) * (7 if hot(rows[k]) else 1) if str(k) in done else 10 ** 6
+    order = sorted((k for k in range(len(rows)) if rows[k].get('dup') is None),
+                   key=lambda k: (-age(k), rows[k].get('pr') or 10 ** 9, k))
 def go(k):
     if jw.BLOCKED: return
     job(k)
@@ -60,6 +65,10 @@ for s in range(0, len(rows), PER):
         if e: shard[str(k)] = e
     json.dump(shard, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 if jw.BLOCKED: print('JustWatch: limit reached, the other rows keep their platforms')
+if DONEF:
+    for k in found: done[str(k)] = today
+    json.dump(done, open(DONEF, 'w'), separators=(',', ':'))
+    print('checked so far', len(done), 'of', sum(1 for r in rows if r.get('dup') is None), 'rows')
 print('reached', len(found), 'in France', sum(1 for v in found.values() if v[1]), 'abroad (VPN)', sum(1 for v in found.values() if v[2]),
       'changed', changed)
 
