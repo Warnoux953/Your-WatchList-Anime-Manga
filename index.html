@@ -561,6 +561,9 @@ html.selecting .totop{display:none}
 @property --tint{syntax:"<color>";inherits:true;initial-value:transparent}
 #tint{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(130% 55% at 50% -5%,color-mix(in srgb,var(--tint) 22%,transparent),transparent 72%);transition:--tint .6s}
 html.light #tint{background:radial-gradient(130% 55% at 50% -5%,color-mix(in srgb,var(--tint) 18%,transparent),transparent 72%)}
+/* the colour goes on above the top, so pulling the page down shows it instead of a plain band (the owner, 2026-12-05) */
+#tint::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120vh;background:color-mix(in srgb,var(--tint) 22%,transparent)}
+html.light #tint::before{background:color-mix(in srgb,var(--tint) 18%,transparent)}
 html[data-cat="classement"]{--tint:var(--accent)}html[data-cat="vu"]{--tint:var(--s-vu)}html[data-cat="cours"]{--tint:var(--s-cours)}
 html[data-cat="voir"]{--tint:var(--s-voir)}html[data-cat="suite"]{--tint:var(--s-suite)}html[data-cat="abandon"]{--tint:var(--s-ab)}
 html[data-cat="calendrier"]{--tint:var(--s-cours)}html[data-cat="decouvrir"]{--tint:var(--accent-2)}
