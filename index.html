@@ -824,11 +824,12 @@ const namesOK={anime:false,manga:false},namesLoading={},namesFail={};
 function rowOf(x,m=mode){const D=DBdata[m];if(D&&Number.isInteger(x.k)&&D[x.k]){const r=D[x.k];return r.dup!=null&&D[r.dup]?D[r.dup]:r}const t=titleMap[m];return t?t.get(norm(x.title))||t.get(norm(x.original||""))||null:null}
 function imgOf(x,m=mode){return rowOf(x,m)}
 function hue(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h}
-// posters: each row's picture where it comes from (posters.a.json / posters.m.json, "j:" JustWatch, "a:" AniList)
+// posters: each row's picture where it comes from (posters.a.json / posters.m.json, "j:" JustWatch, "a:" AniList, "m:" MyAnimeList)
 const PU={anime:null,manga:null};
 function posterUrl(m,k){const v=PU[m]&&PU[m][k];if(!v)return"";
   if(v.startsWith("j:"))return"https://images.justwatch.com/poster/"+v.slice(2).replace("/","/s592/")+".webp";
-  if(v.startsWith("a:"))return"https://s4.anilist.co/file/anilistcdn/media/"+v.slice(2);return""}
+  if(v.startsWith("a:"))return"https://s4.anilist.co/file/anilistcdn/media/"+v.slice(2);
+  if(v.startsWith("m:"))return"https://cdn.myanimelist.net/images/anime/"+v.slice(2)+"l.jpg";return""}
 function cover(t,img,m=mode){
   if(img&&typeof img==="object"){const u=posterUrl(m,img.k);
     if(u)return `<div class="cover ld" role="img" aria-label="Affiche de ${esc(t)}" style="background-image:url(${u});background-size:cover;background-position:center ${m==="manga"?"top":"center"}"></div>`}
