@@ -12,7 +12,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Watchlist">
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}@media (prefers-reduced-motion:no-preference){.quick.plus.bump{animation:pbump .35s ease-out}@keyframes pbump{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+.plus-fly{position:fixed;z-index:60;transform:translate(-50%,0);pointer-events:none;font-weight:800;font-size:.95rem;color:var(--accent);animation:pfly .8s ease-out forwards}
+@keyframes pfly{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}}
+
 .seg.two{grid-template-columns:1fr 1fr}
 label.chk{flex-direction:row;align-items:center;gap:8px;font-weight:600;letter-spacing:0;cursor:pointer}
 label.chk input{width:18px;height:18px;padding:0;accent-color:var(--accent)}
@@ -889,6 +892,11 @@ function watchMin(x){const r=rowOf(x,"anime");if(!r)return null;const ep=(r.st2=
 const tKey=x=>{const m=watchMin(x);return m==null?Infinity:m},tKeyL=x=>{const m=watchMin(x);return m==null?-1:m};   // unknown last both ways
 // « Pour être à jour » (the owner, 2026-12-04: « dans en cours, un classement par temps restant avant d'être à jour »):
 // episodes already out and not seen yet x minutes per episode; unknown last both ways
+// small animation on « +1 »: a « +1 » that rises and fades from the button, and the button gives a little bounce
+function plusFx(b){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const r=b.getBoundingClientRect(),id=b.dataset.plus;
+  const f=document.createElement("span");f.className="plus-fly";f.textContent="+1";f.style.left=(r.left+r.width/2)+"px";f.style.top=r.top+"px";
+  document.body.appendChild(f);setTimeout(()=>f.remove(),800);
+  requestAnimationFrame(()=>{const n=document.querySelector(`.quick.plus[data-plus="${CSS.escape(id)}"]`)||b;n.classList.remove("bump");void n.offsetWidth;n.classList.add("bump")})}
 // time left before being up to date: episodes left (the per-row length is kept only for short formats, it is unreliable above),
 // or for a film / special without episodes its own length
 function leftMin(x){const r=rowOf(x,"anime");if(!r)return null;const t=totalOf(x,"anime");
@@ -1575,7 +1583,7 @@ document.addEventListener("click",e=>{
   const t=e.target.closest("[data-edit],[data-open],[data-start],[data-finish],[data-rate],[data-plus],#tabs button");
   if(!t)return;
   if(t.dataset.tab){const ch=t.dataset.tab!==tab;if(ch)sel=null;tab=t.dataset.tab;try{localStorage.setItem("tab",tab)}catch(_){}render();if(ch)fadeView();return}
-  if(t.dataset.plus){if(plusHeld){plusHeld=false;return}plusOne(t.dataset.plus)}
+  if(t.dataset.plus){if(plusHeld){plusHeld=false;return}plusFx(t);plusOne(t.dataset.plus)}
   else if(t.dataset.start)setStatus(t.dataset.start,"cours");
   else if(t.dataset.finish)setStatus(t.dataset.finish,"vu");
   else if(t.dataset.edit)openSheet(items().find(x=>x.id===t.dataset.edit));
