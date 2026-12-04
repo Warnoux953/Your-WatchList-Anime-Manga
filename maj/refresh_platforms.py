@@ -34,7 +34,7 @@ def job(k):
 
 with cf.ThreadPoolExecutor(10) as ex:
     for i, _ in enumerate(ex.map(job, range(len(rows)))):
-        if (i + 1) % 2000 == 0: print(i + 1, sum(1 for v in found.values() if v[1]), flush=True)
+        if (i + 1) % 500 == 0: print(time.strftime("%H:%M:%S"), i + 1, sum(1 for v in found.values() if v[1]), flush=True)
 
 changed = 0
 for s in range(0, len(rows), PER):

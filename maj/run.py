@@ -19,26 +19,47 @@ def start(name, args, env=None, cwd=None):
     log('▶', name)
     return name, subprocess.Popen([PY, *args], env=dict(ENV, **(env or {})), cwd=cwd or W)
 
-def wait(job, keep=()):
-    """keep: files of DIR put back as they were if the step fails"""
+def wait(job, keep=(), limit=None):
+    """keep: files of DIR put back as they were if the step fails; limit: minutes before the step is stopped"""
     name, p = job
-    if p.wait() != 0:
+    try: rc = p.wait(timeout=limit * 60 if limit else None)
+    except subprocess.TimeoutExpired:
+        p.kill(); p.wait(); rc = 1; log('⏱', name, 'trop long, arrêté')
+    if rc != 0:
         failed.append(name); log('✗', name, 'a échoué : les fichiers de la semaine dernière sont gardés')
         for f in keep:
             b = os.path.join(W, 'snap', f)
             if os.path.exists(b): shutil.copy(b, os.path.join(D, f))
     else:
         log('✓', name)
-    return p.returncode == 0
+    return rc == 0
 
 def snap(*files):
     os.makedirs(os.path.join(W, 'snap'), exist_ok=True)
     for f in files:
         if os.path.exists(os.path.join(D, f)): shutil.copy(os.path.join(D, f), os.path.join(W, 'snap', f))
 
-def run(name, args, keep=(), env=None):
-    snap(*keep); return wait(start(name, args, env), keep)
+def run(name, args, keep=(), env=None, limit=40):
+    snap(*keep); return wait(start(name, args, env), keep, limit)
 
+
+if '--test' in sys.argv:   # « test » button: can each source be reached from GitHub?
+    import urllib.request
+    def tryit(name, url, data=None, h=None):
+        t = time.time()
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(url, data=data, headers=dict({'User-Agent': 'watchlist-builder/1.0'}, **(h or {}))), timeout=30)
+            log(name, r.status, '%.1fs' % (time.time() - t), r.read(120))
+        except Exception as e:
+            log(name, 'ÉCHEC', '%.1fs' % (time.time() - t), repr(e)[:200])
+    J = {'content-type': 'application/json'}
+    tryit('AniList', 'https://graphql.anilist.co', json.dumps({'query': '{Media(id:1){id}}'}).encode(), J)
+    tryit('JustWatch', 'https://apis.justwatch.com/graphql', json.dumps({'query': '{popularTitles(country:FR,first:1,filter:{searchQuery:"Frieren"}){edges{node{id}}}}'}).encode(), J)
+    tryit('Wikidata', 'https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fx%20WHERE%20%7B%7D%20LIMIT%201')
+    tryit('ADN', 'https://gw.api.animationdigitalnetwork.com/show/catalog?limit=1')
+    tryit('MangaUpdates', 'https://api.mangaupdates.com/v1/series/search', json.dumps({'search': 'Berserk'}).encode(), J)
+    tryit('JustWatch images', 'https://images.justwatch.com/poster/155725483/s592/cowboy-bebop.webp')
+    sys.exit()
 A = ('animes.json', 'animes-core.json', 'animes-names.json')
 s = lambda f: os.path.join(T, f)
 
@@ -64,24 +85,24 @@ if not PETITE:
     gm = start('genres mangas (AniList)', [s('build_genres.py'), G, '12000'], {'ONLY': 'MANGA', 'PAUSE': '3'})
     snap('mu_counts.json')
     mu = start('chapitres mangas (MangaUpdates)', [s('mu_fetch.py'), os.path.join(D, 'mangas.json'), '-', os.path.join(W, 'mu_out.json'), '', os.path.join(ST, 'mu_ids.json')], {'PAUSE': '0.4'})
-    wait(on, A)
+    wait(on, A, 100)
 
     # 3. platforms (JustWatch France, Wikidata), ADN, French names, platform lists, popularity
-    run('plateformes (JustWatch, Wikidata)', [s('refresh_platforms.py'), D], A)
+    run('plateformes (JustWatch, Wikidata)', [s('refresh_platforms.py'), D], A, limit=120)
     run('ADN', [s('add_adn.py'), D])
     run('noms français', [s('build_frtitles.py'), D, os.path.join(W, 'jw_titles.json'), os.path.join(W, 'adn_titles.json')], ('fr_titles.json',))
     run('listes des plateformes', [s('build_plats.py'), D], ('plats.json',))
     run('popularité (AniList)', [s('set_popularity.py'), D, os.path.join(W, 'pop')], A)
 
     # 4. manga chapters
-    if wait(mu):
+    if wait(mu, limit=60):
         ok = run('chapitres mangas (sorties)', [s('mu_rel.py'), os.path.join(D, 'mangas.json'), os.path.join(W, 'mu_out.json'), os.path.join(W, 'mu_rel.json')], env={'PAUSE': '1.0'})
         if run('chapitres mangas (comptes)', [s('mu_counts.py'), os.path.join(D, 'mangas.json'), os.path.join(W, 'mu_out.json'), os.path.join(D, 'mu_counts.json')] + ([os.path.join(W, 'mu_rel.json')] if ok else []), ('mu_counts.json',)):
             if len(json.load(open(os.path.join(D, 'mu_counts.json')))['rows']) < mu0 / 2:
                 failed.append('chapitres mangas (trop peu)'); shutil.copy(os.path.join(W, 'snap', 'mu_counts.json'), D)
 
     # 5. genres, watch order, links
-    if wait(ga) & wait(gm):
+    if wait(ga, limit=60) & wait(gm, limit=60):
         for f in ('genres.anime.json', 'genres.manga.json', 'full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(G, f), D)
         run('genres', [s('build_genres.py'), D], ('genres.json',), {'MERGE': '1'})
         run('ordre de visionnage, liens', [s('build_links.py'), D], ('links.json', 'mal.json'))
@@ -89,7 +110,7 @@ if not PETITE:
         for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(ST, f), D)
 
     # 6. posters in Latin letters (JustWatch) and covers of the new animes
-    if run('affiches (JustWatch)', [s('refresh_posters.py'), os.path.join(D, 'animes.json'), os.path.join(D, 'fr_titles.json'), os.path.join(D, 'posters_fr.json'), os.path.join(W, 'poster_src.json'), os.path.join(W, 'posters')]) or os.path.exists(os.path.join(W, 'new_posters.json')):
+    if run('affiches (JustWatch)', limit=45, args=[s('refresh_posters.py'), os.path.join(D, 'animes.json'), os.path.join(D, 'fr_titles.json'), os.path.join(D, 'posters_fr.json'), os.path.join(W, 'poster_src.json'), os.path.join(W, 'posters')]) or os.path.exists(os.path.join(W, 'new_posters.json')):
         run('affiches du site', [s('site_posters.py'), os.path.join(D, 'posters.a.json'), os.path.join(W, 'new_posters.json'), os.path.join(W, 'posters', 'chosen.json'), os.path.join(W, 'poster_src.json')], ('posters.a.json',))
 
 # release calendar, ADN times, announced sequels (every night)
