@@ -7,9 +7,9 @@ on:
   workflow_dispatch:            # « Run workflow » button to start it by hand
     inputs:
       mode:
-        description: 'grosse (tout, ~1 h 30), petite (~3 min), plateformes (~1 min) ou test (les sources répondent ?)'
+        description: 'grosse (tout, ~1 h 30), petite (~3 min), plateformes (~1 min) tomes (tomes en France, BnF, ~3 h) ou test (les sources répondent ?)'
         type: choice
-        options: [grosse, petite, plateformes, test]
+        options: [grosse, petite, plateformes, tomes, test]
         default: petite
 permissions:
   contents: write
@@ -32,6 +32,8 @@ jobs:
             python3 maj/run.py "$RUNNER_TEMP/w"
           elif [ "${{ github.event.schedule }}" = "20 * * * *" ] || [ "${{ inputs.mode }}" = "plateformes" ]; then
             python3 maj/run.py "$RUNNER_TEMP/w" --plateformes
+          elif [ "${{ inputs.mode }}" = "tomes" ]; then
+            python3 maj/run.py "$RUNNER_TEMP/w" --tomes
           elif [ "${{ inputs.mode }}" = "test" ]; then
             python3 maj/run.py "$RUNNER_TEMP/w" --test
           else

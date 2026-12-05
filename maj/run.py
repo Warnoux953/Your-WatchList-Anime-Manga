@@ -59,7 +59,6 @@ if '--test' in sys.argv:   # « test » button: can each source be reached from 
     tryit('Wikidata', 'https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fx%20WHERE%20%7B%7D%20LIMIT%201')
     tryit('ADN', 'https://gw.api.animationdigitalnetwork.com/show/catalog?limit=1')
     tryit('MangaUpdates', 'https://api.mangaupdates.com/v1/series/search', json.dumps({'search': 'Berserk'}).encode(), J)
-    subprocess.run([PY, os.path.join(T, 'build_tomes_bnf.py'), '-', '-'], env=dict(os.environ, DEBUG='One-Punch Man=35|Gachiakuta=17|Mushoku Tensei=27|Jujutsu Kaisen=30|Your Name=3|Kaguya-sama: Love Is War=28|Jujutsu Kaisen Modulo=3|Bloom into You=8|Kindergarten Wars=12'))
     tryit('frwiki', 'https://fr.wikipedia.org/w/api.php?action=parse&page=L%27Attaque_des_Titans&prop=wikitext&section=0&format=json')
     tryit('mangacollec', 'https://api.mangacollec.com/v2/series')
     tryit('BnF', 'https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=bib.title%20all%20%22attaque%20des%20titans%22&maximumRecords=1')
@@ -97,6 +96,12 @@ for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(ST, f)
 shutil.copy(os.path.join(ST, 'rel.json'), W)
 if os.path.exists(os.path.join(ST, 'jw_done.json')): shutil.copy(os.path.join(ST, 'jw_done.json'), W)
 shutil.copy(os.path.join(ST, 'poster_src.json'), W)
+if os.path.exists(os.path.join(ST, 'bnf_tomes.json')): shutil.copy(os.path.join(ST, 'bnf_tomes.json'), W)
+if '--tomes' in sys.argv:   # « tomes » button: only the French volumes from the BnF catalogue (first full pass ~3 h)
+    if run('tomes France (BnF)', [s('build_tomes_bnf.py'), D, W, '230'], ('tomes.json',), limit=240):
+        json.load(open(os.path.join(D, 'tomes.json'))); shutil.copy(os.path.join(D, 'tomes.json'), REPO)
+    if os.path.exists(os.path.join(W, 'bnf_tomes.json')): shutil.copy(os.path.join(W, 'bnf_tomes.json'), ST)
+    log('fini'); sys.exit(1 if failed else 0)
 rows0 = len(json.load(open(os.path.join(D, 'animes.json'), encoding='utf-8')))
 mu0 = len(json.load(open(os.path.join(D, 'mu_counts.json')))['rows'])
 
@@ -116,6 +121,7 @@ if not PETITE:
 
     # 3. platforms (JustWatch France, Wikidata), ADN, French names, platform lists, popularity
     run('tomes Japon / France (Wikipédia)', [s('build_tomes_fr.py'), D, os.path.join(ST, 'full.manga.json')], ('tomes.json',), limit=60)
+    run('tomes France (BnF, mangas sans page Wikipédia)', [s('build_tomes_bnf.py'), D, W, '40'], ('tomes.json',), limit=50)
     run('popularité (AniList)', [s('set_popularity.py'), D, os.path.join(W, 'pop')], A)
 
     # 4. manga chapters
@@ -180,5 +186,6 @@ for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(D, f),
 shutil.copy(os.path.join(W, 'rel.json'), ST)
 shutil.copy(os.path.join(W, 'poster_src.json'), ST)
 if os.path.exists(os.path.join(W, 'jw_done.json')): shutil.copy(os.path.join(W, 'jw_done.json'), ST)
+if os.path.exists(os.path.join(W, 'bnf_tomes.json')): shutil.copy(os.path.join(W, 'bnf_tomes.json'), ST)
 log('fini')
 if len(failed) > 3: sys.exit(2)   # many sources down: the job shows red so the owner gets an e-mail
