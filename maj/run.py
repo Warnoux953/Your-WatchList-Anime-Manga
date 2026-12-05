@@ -121,7 +121,6 @@ if not PETITE:
 
     # 3. platforms (JustWatch France, Wikidata), ADN, French names, platform lists, popularity
     run('tomes Japon / France (Wikipédia)', [s('build_tomes_fr.py'), D, os.path.join(ST, 'full.manga.json')], ('tomes.json',), limit=60)
-    run('tomes France (BnF, mangas sans page Wikipédia)', [s('build_tomes_bnf.py'), D, W, '40'], ('tomes.json',), limit=50)
     run('popularité (AniList)', [s('set_popularity.py'), D, os.path.join(W, 'pop')], A)
 
     # 4. manga chapters
@@ -158,6 +157,8 @@ if not PETITE:
         run('suites', [s('build_seq.py'), os.path.join(D, 'full.anime.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'animes.json'), os.path.join(D, 'seq.json')], ('seq.json',))
 if not PLAT and run('épisodes sortis (AniList)', [s('fetch_live.py'), D, os.path.join(W, 'live.json')]):
     run('épisodes sortis', [s('decide2.py'), D, os.path.join(W, 'live.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'airing.json'), os.path.join(W, 'eps.json'), '--apply'], A)
+# French volumes from the BnF catalogue for the mangas French Wikipedia doesn't cover (oldest checked first, the whole catalogue in about a week)
+if not PLAT: run('tomes France (BnF)', [s('build_tomes_bnf.py'), D, W, '60' if PETITE else '40'], ('tomes.json',), limit=70)
 run('découpage', [s('split_db.py'), D], A)
 
 # --- checks before anything goes to the site

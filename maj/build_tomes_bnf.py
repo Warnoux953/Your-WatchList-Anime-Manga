@@ -6,7 +6,7 @@ UA = {'User-Agent': 'watchlist-builder/1.0 (personal project; weekly)'}
 PAUSE = float(os.environ.get('PAUSE', '0.6'))
 YEAR = datetime.date.today().year
 
-def get(url, tries=4):
+def get(url, tries=3):
     for k in range(tries):
         try: return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read().decode('utf-8', 'replace')
         except Exception as e:
@@ -27,7 +27,7 @@ def sub(rec, tag, code):
 def num(v):
     m = re.search(r'\d{1,3}', v or ''); return int(m.group()) if m else None
 
-def records(q, pages=4):
+def records(q, pages=2):
     out = []
     for p in range(pages):
         cql = 'bib.title all "%s" and bib.doctype any "a"' % q.replace('"', ' ')
