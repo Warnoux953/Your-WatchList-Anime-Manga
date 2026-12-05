@@ -34,7 +34,7 @@ if os.path.exists(ENF):
 if os.environ.get('SITE'):   # on GitHub JustWatch is only reached for some rows each night: keep the other names
     old = json.load(open(os.path.join(DIR, 'fr_titles.json'), encoding='utf-8'))
     old.update(out); out = old
-NAME_FIX ={'55': 'Oshi no Ko', '321': 'The Seven Deadly Sins', '894': None,
+NAME_FIX ={'43': None, '55': 'Oshi no Ko', '321': 'The Seven Deadly Sins', '894': None,
            # the owner, 2026-12-03 (« Mauvais nom Shinmai Ossan Boukensha… »): the start of its official English title (JustWatch FR has the whole one)
            '959': 'The Ossan Newbie Adventurer',
            # the owner, 2026-12-03 (« Nom japonais au lieu d'anglais »): JustWatch France says « Cette poupée en biscuit est amoureuse »;
