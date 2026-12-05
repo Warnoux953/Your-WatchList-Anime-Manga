@@ -183,6 +183,13 @@ ol,ul{list-style:none;margin:0;padding:0}
 .tile .edit{top:8px;left:8px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .rk .edit{position:static;flex:none;background:transparent;color:var(--muted);border:1px solid var(--line)}
 .rk.top .edit{color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.3)}
+/* phones: the n°1 card gives its title the whole width next to the poster, the note goes under it (the owner, 2026-12-05) */
+@media (max-width:560px){
+  .rk.top{display:grid;grid-template-columns:auto 92px minmax(0,1fr);grid-template-areas:"num cov body" "num cov score";column-gap:14px;row-gap:6px;align-items:center;padding-right:52px}
+  .rk.top .num{grid-area:num}.rk.top>.cover{grid-area:cov;width:92px}.rk.top .body{grid-area:body;min-width:0;align-self:end}
+  .rk.top .score{grid-area:score;align-self:start;font-size:1.7rem}
+  .rk.top .edit{position:absolute;top:14px;right:14px}
+}
 .sheet.info{position:relative;isolation:isolate}
 .sheet.info>.sheet-art{position:absolute;left:0;right:0;top:0;height:300px;-webkit-mask-image:linear-gradient(#000 35%,transparent 96%);mask-image:linear-gradient(#000 35%,transparent 96%);overflow:hidden;z-index:-1;border-radius:inherit}
 .sheet-art .cover{position:absolute;inset:-60px;width:auto;aspect-ratio:auto;border-radius:0;filter:blur(40px) saturate(1.5);opacity:.6}
@@ -1617,7 +1624,7 @@ document.addEventListener("change",e=>{
   if(e.target.matches("[data-vgen]")){vGen[mode]=e.target.value;try{localStorage.setItem("vGen",JSON.stringify(vGen))}catch(_){}render()}
 });
 let lastY=scrollY;
-addEventListener("scroll",()=>{const n=$("#tabs");n.classList.toggle("stuck",n.getBoundingClientRect().top<=2&&scrollY>40);
+addEventListener("scroll",()=>{const n=$("#tabs");n.classList.toggle("stuck",n.getBoundingClientRect().top<=(parseFloat(getComputedStyle(n).top)||0)+2&&scrollY>40);
   const f=$("#addBtn"),y=scrollY;if(y<80)f.classList.remove("mini");else if(y>lastY+4)f.classList.add("mini");else if(y<lastY-24)f.classList.remove("mini");
   if(Math.abs(y-lastY)>4||y<80)lastY=y;
   const tp=$("#toTop"),on=y>Math.max(700,innerHeight*1.2);if(tp.classList.contains("on")!==on){tp.classList.toggle("on",on);tp.tabIndex=on?0:-1}},{passive:true});
