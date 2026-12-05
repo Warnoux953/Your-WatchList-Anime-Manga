@@ -2669,15 +2669,17 @@ async function signUp(email,pw){
 /* Google / GitHub: Firebase's own sign-in window (its library, loaded only when one of these buttons is used),
    then the account is used through the same REST calls as an e-mail one */
 const SDK="https://www.gstatic.com/firebasejs/12.19.0/";
-let sdkP=null;
+let sdkP=null,sdkV=null;
 function sdk(){
   return sdkP||(sdkP=Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-auth.js")]).then(([a,u])=>{
     const app=a.initializeApp({apiKey:FB_KEY,authDomain:String(CFG.authDomain||FB_PROJECT+".firebaseapp.com"),projectId:FB_PROJECT,appId:CFG.appId},"wl");
-    return{u,au:u.initializeAuth(app,{persistence:u.inMemoryPersistence,popupRedirectResolver:u.browserPopupRedirectResolver})};
+    return sdkV={u,au:u.initializeAuth(app,{persistence:u.inMemoryPersistence,popupRedirectResolver:u.browserPopupRedirectResolver})};
   }).catch(e=>{sdkP=null;throw e}));
 }
+// the sign-in window must open in the same tap: with the library already loaded (it starts loading when the sign-in sheet
+// opens) nothing is awaited before signInWithPopup, otherwise the iPhone blocks the window and the first tap did nothing
 async function signInWith(pid){
-  const {u,au}=await sdk();
+  const {u,au}=sdkV||await sdk();
   const p=pid==="google"?new u.GoogleAuthProvider():new u.GithubAuthProvider();
   if(pid==="google")p.setCustomParameters({prompt:"select_account"});else p.addScope("user:email");
   const res=await u.signInWithPopup(au,p),usr=res.user,t=await usr.getIdTokenResult();
@@ -2717,6 +2719,7 @@ function setMsg(el,txt,kind){el.textContent=txt;el.className="hint"+(kind?" "+ki
 
 /* sign in / create an account */
 function openAuth(which){
+  sdk().catch(()=>{});
   const host=$("#sheetHost"),close=()=>{host.innerHTML=""},up=which==="up";
   host.innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="af" novalidate aria-label="${up?"Créer un compte":"Se connecter"}">
     <h2>${up?"Créer un compte":"Se connecter"}</h2>
