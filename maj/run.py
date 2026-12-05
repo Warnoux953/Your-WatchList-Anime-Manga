@@ -59,7 +59,7 @@ if '--test' in sys.argv:   # « test » button: can each source be reached from 
     tryit('Wikidata', 'https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fx%20WHERE%20%7B%7D%20LIMIT%201')
     tryit('ADN', 'https://gw.api.animationdigitalnetwork.com/show/catalog?limit=1')
     tryit('MangaUpdates', 'https://api.mangaupdates.com/v1/series/search', json.dumps({'search': 'Berserk'}).encode(), J)
-    subprocess.run([PY, os.path.join(T, 'bnf_probe.py')])
+    subprocess.run([PY, os.path.join(T, 'build_tomes_bnf.py'), '-', '-'], env=dict(os.environ, DEBUG='One-Punch Man=35|Gachiakuta=17|Mushoku Tensei=27|Jujutsu Kaisen=30|Your Name=3|Kaguya-sama: Love Is War=28|Jujutsu Kaisen Modulo=3|Bloom into You=8|Kindergarten Wars=12'))
     tryit('frwiki', 'https://fr.wikipedia.org/w/api.php?action=parse&page=L%27Attaque_des_Titans&prop=wikitext&section=0&format=json')
     tryit('mangacollec', 'https://api.mangacollec.com/v2/series')
     tryit('BnF', 'https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=bib.title%20all%20%22attaque%20des%20titans%22&maximumRecords=1')
