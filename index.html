@@ -1949,7 +1949,7 @@ function lookup(q){
   for(const o of out)o.v=o.best+pop(o.r)*(o.full?1:.2);
   out.sort((a,b)=>b.v-a.v||(b.r.sc||0)-(a.r.sc||0));
   lastFuzzy=!!(out[0]&&out[0].fz);
-  return out.slice(0,8).map(({r,bi})=>({r,title:r.t,alt:bi>0&&norm(r.names[bi])!==norm(r.t)?r.names[bi]:"",img:r}));
+  return out.slice(0,8).map(({r,bi})=>({r,title:r.t,alt:"",img:r}));   // second line: the romaji name, never the alias that matched (often another language)
 }
 /* « Ajouter plusieurs d'un coup »: the 5 best titles for one name, whatever the filters of the search, and whether the first one
    is sure. 3: its main title, 2: one of its other names (or its usual name), 1: a name starting with it (« Demon Slayer »), 0: anything
@@ -2417,7 +2417,7 @@ function openSheet(x,forceStatus,rate,pre){
         bindCands();fillPlats();
       }).catch(()=>{});
     }
-    function cand(c,i){return `<li${c.why?' class="fy"':""}>${c.why&&canWrite?xHide(c.r):""}<button type="button" class="cand" data-c="${i}">${cover(c.title,c.img)}<span class="cbody"><span class="t">${esc(c.title===c.r.t?frName(c.r):c.title)}</span>${c.alt||(c.title===c.r.t&&frName(c.r)!==c.r.t)?`<span class="meta">${esc(c.alt||c.r.t)}</span>`:""}${c.why?`<span class="meta">Parce que tu as aimé ${esc(c.why)}</span>`:""}${infoHTML(c.r)}${mode==="anime"?`<span class="cplat" data-k="${c.r.k}"></span>`:""}</span></button></li>`}
+    function cand(c,i){return `<li${c.why?' class="fy"':""}>${c.why&&canWrite?xHide(c.r):""}<button type="button" class="cand" data-c="${i}">${cover(c.title,c.img)}<span class="cbody"><span class="t">${esc(c.title===c.r.t?frName(c.r):c.title)}</span>${c.title===c.r.t&&frName(c.r)!==c.r.t?`<span class="meta">${esc(c.r.t)}</span>`:""}${c.why?`<span class="meta">Parce que tu as aimé ${esc(c.why)}</span>`:""}${infoHTML(c.r)}${mode==="anime"?`<span class="cplat" data-k="${c.r.k}"></span>`:""}</span></button></li>`}
     function bindCands(){
       res.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const c=last[+b.dataset.c];
         const dup=items().find(i=>i.k===c.r.k||norm(i.title)===norm(c.title)||norm(i.original||"")===norm(c.title));
