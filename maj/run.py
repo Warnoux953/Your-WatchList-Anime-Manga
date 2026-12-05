@@ -114,6 +114,7 @@ if not PETITE:
     wait(on, A, 100)
 
     # 3. platforms (JustWatch France, Wikidata), ADN, French names, platform lists, popularity
+    run('tomes Japon / France (Wikipédia)', [s('build_tomes_fr.py'), D, os.path.join(ST, 'full.manga.json')], ('tomes.json',), limit=60)
     run('popularité (AniList)', [s('set_popularity.py'), D, os.path.join(W, 'pop')], A)
 
     # 4. manga chapters

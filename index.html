@@ -1857,6 +1857,9 @@ function loadDB(m=mode){
       if(Number.isInteger(c[0])&&c[0]>(r.ch||0))r.ch=c[0];if(Number.isInteger(c[1])&&c[1]>(r.vo||0))r.vo=c[1]}
     // whole manga covers (the owner, 2026-12-01: « les affiches sont mal centrées et se coupent en haut »): the old sheets cut their top
     if(m==="manga"&&pm&&Array.isArray(pm.sheets)&&pm.rows){FPM=pm.sheets;for(const k in pm.rows)if(D[k])D[k].q=pm.rows[k]}
+    // volumes out in Japan and in France (tomes.json from French Wikipedia's volume tables, Mondays; the owner, 2026-12-05)
+    if(m==="manga")getJSON("tomes.json").then(t=>{for(const k in t||{}){const r=D[k],c=t[k];if(!r||!Array.isArray(c))continue;
+      if(c[0]>(r.vo||0))r.vo=c[0];r.vf=c[1]||0}if(mode==="manga")render()}).catch(()=>{});
     DBdata[m]=D;titleMap[m]=mapOf(D);if(!frtOf(m))loadFrt(m).then(()=>render()).catch(()=>{});return D}).catch(e=>{dbLoading[m]=null;throw e});
   return dbLoading[m];
 }
@@ -2022,7 +2025,8 @@ function infoOf(r,m=mode){
     return{size:b.join(" · "),date:animeDate(r)};
   }
   if(r.f)b.push(r.f);
-  if(r.vo)b.push(r.vo+(r.vo>1?" tomes":" tome"));
+  if(r.vo)b.push(r.vo+(r.vo>1?" tomes":" tome")+(r.vf?" au Japon":""));
+  if(r.vf)b.push(r.vf+" en France");
   if(r.ch)b.push(r.ch+(r.ch>1?" chapitres":" chapitre"));
   return{size:b.join(" · "),date:mangaDate(r)};
 }
