@@ -60,6 +60,7 @@ def best(g, q, jp):
     qs = set(norm(q).split())
     if not qs: return 0, None
     cand = [(k, v) for k, v in g.items() if qs <= set(k.split())]
+    if not jp: cand = [kv for kv in cand if set(kv[0].split()) == qs]   # Japan count unknown: the exact title only
     cand.sort(key=lambda kv: (set(kv[0].split()) != qs, -len(kv[1])))
     for k, v in cand:
         fr = max(v)
@@ -84,12 +85,12 @@ if __name__ == '__main__':
     frt = json.load(open(os.path.join(DIR, 'fr_titles_m.json'), encoding='utf-8'))
     cp = os.path.join(ST, 'bnf_tomes.json')
     cache = json.load(open(cp)) if os.path.exists(cp) else {}
-    rows = [i for i, x in enumerate(mangas) if x.get('vo') and not (str(i) in tomes and tomes[str(i)][1])]
+    rows = [i for i, x in enumerate(mangas) if (x.get('vo') or x.get('ch')) and not (str(i) in tomes and tomes[str(i)][1])]
     rows.sort(key=lambda i: (cache.get(str(i), [0, ''])[1], -(mangas[i].get('n') or 0)))   # never checked / oldest first, popular first
     done = 0
     for i in rows:
         if time.time() - t0 > budget: break
-        x, jp = mangas[i], mangas[i]['vo']
+        x = mangas[i]; jp = x.get('vo') or (tomes.get(str(i)) or [0])[0]
         fr = 0
         for q in dict.fromkeys([frt.get(str(i)), x['t']]):
             if not q or not re.search('[A-Za-z]{2}', q): continue
@@ -103,7 +104,7 @@ if __name__ == '__main__':
     add = 0
     for k, (fr, _) in cache.items():
         i = int(k)
-        if fr and i < len(mangas) and mangas[i].get('vo') and not (k in tomes and tomes[k][1]):
-            tomes[k] = [tomes[k][0] if k in tomes and tomes[k][0] else mangas[i]['vo'], fr]; add += 1
+        if fr and i < len(mangas) and not (k in tomes and tomes[k][1]):
+            tomes[k] = [tomes[k][0] if k in tomes and tomes[k][0] else mangas[i].get('vo') or 0, fr]; add += 1
     json.dump(tomes, open(os.path.join(DIR, 'tomes.json'), 'w'), separators=(',', ':'))
     print('checked', done, '/', len(rows), '| added from BnF', add, '| tomes.json', len(tomes), 'in France', sum(1 for v in tomes.values() if v[1]))
