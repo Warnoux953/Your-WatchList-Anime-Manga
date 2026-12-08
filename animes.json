@@ -16001,7 +16001,7 @@
 {"t":"The Eccentric Doctor of the Moon Flower Kingdom","n":1,"s":["Gekkakoku Kiiden","月華国奇医伝"],"c":[1,0,0]},
 {"t":"The Fable 2","n":1,"s":["ザ・ファブル 2"],"e":1,"c":[1,0,0],"ss":2},
 {"t":"The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess","n":1,"s":["おデブ悪女に転生したら、なぜかラスボス王子様に執着されています"],"c":[1,0,0],"ss":1},
-{"t":"The Ghost in the Shell","n":1,"s":["Kōkaku Kidōtai THE GHOST IN THE SHELL","攻殻機動隊 THE GHOST IN THE SHELL","Koukaku Kidoutai (TV)","GITS 2026","Ghost in the Shell (2026)","Koukaku Kidoutai (2026)","The Ghost in the Shell (2026)","Koukaku Kidoutai: THE GHOST IN THE SHELL (Shinsaku Animation)","THE GHOST IN THE SHELL (New Animation Project)"],"y":2026,"y2":2026,"c":[1,0,0],"on":1,"d1":[2026,3],"d2":[2026,3],"pr":1353,"i":4669,"h":942,"e":10},
+{"t":"The Ghost in the Shell","n":1,"s":["Kōkaku Kidōtai THE GHOST IN THE SHELL","攻殻機動隊 THE GHOST IN THE SHELL","Koukaku Kidoutai (TV)","GITS 2026","Ghost in the Shell (2026)","Koukaku Kidoutai (2026)","The Ghost in the Shell (2026)","Koukaku Kidoutai: THE GHOST IN THE SHELL (Shinsaku Animation)","THE GHOST IN THE SHELL (New Animation Project)"],"y":2026,"y2":2026,"c":[1,0,0],"on":1,"d1":[2026,3],"d2":[2026,3],"pr":1353,"i":4669,"h":942,"e":10,"ss":1},
 {"t":"The God Hunter","n":1,"s":["Deity Hunt","大变西游"],"c":[0,1,0],"on":1,"st2":"up","dx":100},
 {"t":"The Great Sage Ryddel and the Hands of Time","n":1,"s":["大賢者リドルの時間逆行"],"y":2026,"y2":2026,"c":[1,0,0],"d1":[2026,2],"d2":[2026,2],"ss":1,"du":5},
 {"t":"The Greatest Magicmaster's Retirement Plan","n":1,"s":["Saikyō Mahōshi no Inton Keikaku","最強魔法師の隠遁計画"],"y":2027,"y2":2027,"c":[1,0,0],"on":1,"d1":[2027,0],"d2":[2027,0],"st2":"up","dup":14219},
