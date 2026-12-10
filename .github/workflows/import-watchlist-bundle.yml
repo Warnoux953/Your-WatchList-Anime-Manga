@@ -1,0 +1,32 @@
+name: Import vérifié du bundle WatchList
+on:
+  push:
+    branches: ['transfer/watchlist-20261209']
+    paths: ['_watchlist-transfer/READY']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Vérifier et importer les deux commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/watchlist-update.bundle"
+          test "$(find _watchlist-transfer -name 'part-*' | wc -l)" -eq 28
+          cat _watchlist-transfer/part-* > "$bundle"
+          echo "8750d13f951ef802d759848569932e78b96ec1f53305c36c9d835c948c4d28b5  $bundle" | sha256sum -c -
+          git fetch origin main data/expand-anime-manga-catalogue
+          git bundle verify "$bundle"
+          git fetch "$bundle" refs/heads/data/expand-anime-manga-catalogue:refs/heads/imported-watchlist
+          test "$(git rev-parse imported-watchlist)" = "55c97b70956bd05d4da44c4d1a3cb35aa4aa21f1"
+          test "$(git rev-parse imported-watchlist^{tree})" = "e41db4352d81131371550f70bda2cf36d378520b"
+          test "$(git rev-parse origin/data/expand-anime-manga-catalogue)" = "ab2d5f79312ecacbc99ba14cf34603f0e6d1ff6f"
+          git push origin refs/heads/imported-watchlist:refs/heads/data/expand-anime-manga-catalogue
+          git ls-remote --heads origin data/expand-anime-manga-catalogue | grep '^55c97b70956bd05d4da44c4d1a3cb35aa4aa21f1'
+          git push origin --delete transfer/watchlist-20261209
