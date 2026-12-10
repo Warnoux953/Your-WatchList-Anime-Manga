@@ -32,6 +32,8 @@ LOC = {'fr': 'country:FR,language:"fr"', 'us': 'country:US,language:"en"', 'jp':
 NODE = '{id ' + ' '.join(f'... on {t}{{{a}:content({l}){{posterUrl title originalTitle}}}}' for t in ('Show', 'Movie') for a, l in LOC.items()) + '}'
 QUS = '''query($q:String!){popularTitles(country:US,first:6,filter:{searchQuery:$q}){edges{node{id objectType content(country:US,language:"en"){title originalTitle originalReleaseYear posterUrl genres{shortName}} jp:content(country:JP,language:"ja"){posterUrl}}}}}'''
 
+REFUSED = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'donnees', 'posters_refuses.json')))
+STAT = {}   # row: the language of the JustWatch poster it ends with (counts)
 def choose(k):
     """{"u": posterUrl, "jp": bool} to use for row k, or None (nothing better than what it shows)."""
     r = A[k]; french = bool(FRW.search(shown(k))); cur = (DONE.get(str(k)) or {}).get('u')
@@ -41,6 +43,9 @@ def choose(k):
         e = (d or {}).get('n') or {}
         fr, us, jp = (e.get(a) or {} for a in ('fr', 'us', 'jp'))
         f, u, j = pid(fr.get('posterUrl')), pid(us.get('posterUrl')), pid(jp.get('posterUrl'))
+        no = REFUSED.get(str(k), [])               # posters checked by eye and refused (fan edits, Japanese text, other season)
+        if f in no: f = None
+        if u in no: u = None
         pick = None   # the owner, 2026-12-10: French official poster first, then English, Japanese last
         if f and f != j:
             pick = {'u': fr['posterUrl'], 'jp': False}
@@ -49,6 +54,7 @@ def choose(k):
         elif f and not cur:                        # no JustWatch poster yet: France's, even when it is Japan's too
             pick = {'u': fr['posterUrl'], 'jp': True}
         if pick: pick['fr'] = pick['u'] == fr.get('posterUrl') and f != j
+        STAT[k] = 'fr' if f and f != j and pid((pick or {}).get('u') or cur) == f else 'us' if u and u != j and pid((pick or {}).get('u') or cur) == u else 'jp' if (pick or cur) else '-'
         if pick and pid(pick['u']) != pid(cur): return pick
         return None
     if n is False or cur: return None              # not reached (try next week), or already a JustWatch poster
@@ -97,6 +103,7 @@ with cf.ThreadPoolExecutor(6) as ex:
     for i, _ in enumerate(ex.map(job, cand)):
         if (i + 1) % 200 == 0: print(time.strftime('%H:%M:%S'), i + 1, '/', len(cand), 'new posters', len(chosen), flush=True)
 json.dump(chosen, open(os.path.join(WORK, 'chosen.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+json.dump(STAT, open(os.path.join(WORK, 'stat.json'), 'w'))
 if os.environ.get('SITE'):
     print('checked', len(cand), 'new posters', len(chosen)); sys.exit()
 from PIL import Image
