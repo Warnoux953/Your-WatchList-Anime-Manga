@@ -634,6 +634,13 @@ html[data-cat="calendrier"]{--tint:var(--s-cours)}html[data-cat="decouvrir"]{--t
 .imeta:empty{display:none}
 .imeta .linkbtn{font-size:.8rem;font-weight:800}
 .imeta .pill{color:var(--fg);border-color:var(--line);background:var(--raise)}
+/* phone: the search field stays visible above the keyboard while typing */
+@media (max-width:600px){
+  .sheet-bg:has(.sheet>.search){top:var(--vvt,0px);bottom:auto;height:var(--vvh,100dvh);align-items:stretch;padding-top:max(8px,env(safe-area-inset-top,0px))}
+  .sheet:has(>.search){max-height:none;height:100%}
+  .sheet>.search{position:sticky;top:-20px;z-index:6;background:var(--bg);margin:-6px -4px 0;padding:6px 4px;box-shadow:0 8px 10px -8px rgba(0,0,0,.35)}
+  .wrap>.search:focus-within,body>.search:focus-within{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg)}
+}
 
 .seg.two{grid-template-columns:1fr 1fr}
 label.chk{flex-direction:row;align-items:center;gap:8px;font-weight:600;letter-spacing:0;cursor:pointer}
@@ -654,7 +661,7 @@ input:disabled{opacity:.6}
 <div id="tint" aria-hidden="true"></div>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-in"><b class="sp-t">Your <em id="spM">Anime</em> Watchlist</b><span class="sp-bar"><i></i></span></div></div>
 <script src="config.js"></script>
-<script>try{var h0=document.documentElement;if(localStorage.getItem("theme")==="light")h0.classList.add("light");if(localStorage.getItem("mode")==="manga"){h0.classList.add("manga-mode");document.getElementById("spM").textContent="Manga"}}catch(e){}</script>
+<script>(function(){var v=window.visualViewport;if(!v)return;var r=document.documentElement;function f(){r.style.setProperty("--vvh",v.height+"px");r.style.setProperty("--vvt",v.offsetTop+"px")}v.addEventListener("resize",f);v.addEventListener("scroll",f);f()})();try{var h0=document.documentElement;if(localStorage.getItem("theme")==="light")h0.classList.add("light");if(localStorage.getItem("mode")==="manga"){h0.classList.add("manga-mode");document.getElementById("spM").textContent="Manga"}}catch(e){}</script>
 <div class="hero" id="hero" aria-hidden="true"></div>
 <div class="wrap">
   <header>
