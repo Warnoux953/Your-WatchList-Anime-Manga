@@ -671,7 +671,7 @@ input:disabled{opacity:.6}
       <button type="button" data-mode="anime" aria-pressed="true">Animes</button>
       <button type="button" data-mode="manga" aria-pressed="false">Mangas</button>
     </div>
-    <div class="hbtns"><label class="lng" title="Langue"><select id="langSel" aria-label="Langue"><option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option><option value="it">IT</option><option value="de">DE</option></select></label><button type="button" class="thm" id="themeBtn"></button></div>
+    <div class="hbtns"><button type="button" class="thm" id="themeBtn"></button></div>
   </header>
   <div class="stats" id="stats"></div>
   <nav role="tablist" id="tabs"></nav>
@@ -696,8 +696,7 @@ input:disabled{opacity:.6}
    (JustWatch, lposters.<lang>.json) and the summaries (JustWatch's own text in that language, sum/<lang>/s<n>.json; else a
    « Traduire » link to Google Translate). Mangas: only the total of volumes, the French ones only in French. */
 const LANGS=["fr","en","es","it","de"];
-const LANG=(()=>{try{const v=localStorage.getItem("lang");if(LANGS.includes(v))return v}catch(_){}
-  for(const l of navigator.languages||[navigator.language||""]){const c=String(l).slice(0,2).toLowerCase();if(LANGS.includes(c))return c}return"fr"})();
+const LANG="fr";try{localStorage.removeItem("lang")}catch(_){}   // the owner 2026-12-10: languages removed, French only
 document.documentElement.lang=LANG;
 
 /* the interface in the chosen language: every text, placeholder, title and aria-label put on screen is looked up in I18N
