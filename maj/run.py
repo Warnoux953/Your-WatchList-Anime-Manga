@@ -141,6 +141,7 @@ if not PETITE:
 # platforms (JustWatch allows about 100 searches a run from GitHub: the new and airing animes first), release calendar, ADN times, announced sequels (every night)
 run('plateformes (JustWatch, Wikidata)', [s('refresh_platforms.py'), D], A, limit=60 if PETITE else 120)
 run('ADN', [s('add_adn.py'), D])
+run('plateformes vues à la main', [s('add_manual.py'), D])
 run('noms français', [s('build_frtitles.py'), D, os.path.join(W, 'jw_titles.json'), os.path.join(W, 'adn_titles.json')], ('fr_titles.json',))
 run('listes des plateformes', [s('build_plats.py'), D], ('plats.json',))
 if not PETITE:
