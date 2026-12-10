@@ -1,0 +1,32 @@
+name: Compter le catalogue (MangaBaka)
+on:
+  push:
+    branches: [claude/project-thread-rz27al]
+    paths: ['maj/catalogue/**', '.github/workflows/catalogue.yml']
+permissions:
+  contents: write
+jobs:
+  compter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger la base MangaBaka (dump quotidien, CC BY-NC-SA 4.0)
+        run: |
+          for d in $(date -u +%F) $(date -u -d yesterday +%F) $(date -u -d '2 days ago' +%F); do
+            if curl -sfL -o "$RUNNER_TEMP/mb.zip" "https://api.mangabaka.org/v2/database/series.v2.$d.zip"; then echo "dump $d"; break; fi
+          done
+          cd "$RUNNER_TEMP" && unzip -o -q mb.zip -d mb && ls -la mb
+      - name: Compter
+        run: |
+          DB=$(ls "$RUNNER_TEMP"/mb/*.sqlite* "$RUNNER_TEMP"/mb/*.db 2>/dev/null | head -1); echo "$DB"
+          python3 maj/catalogue/explore.py "$DB" maj/catalogue/resultats
+          if [ -f maj/catalogue/compter.py ]; then python3 maj/catalogue/compter.py "$DB" . maj/catalogue/resultats; fi
+      - name: Enregistrer les résultats sur la branche
+        run: |
+          git config user.name "Warnoux953"
+          git config user.email "260266818+Warnoux953@users.noreply.github.com"
+          git add maj/catalogue/resultats
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "Catalogue : résultats du comptage"
+          git push -q origin HEAD:${GITHUB_REF_NAME}
