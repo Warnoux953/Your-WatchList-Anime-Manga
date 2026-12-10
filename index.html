@@ -1713,7 +1713,7 @@ const MTYPE=["manga","manhwa","manhua"],MTYPEL={manga:"Manga",manhwa:"Manhwa",ma
 const rowType=r=>{const v=r&&META.manga&&META.manga.r[r.k];return MTYPE[v?v[0]:0]};
 const mtypeOf=x=>rowType(rowOf(x,"manga"));
 // manga categories (the owner, 2026-12-10: « mettre les catégories de mangas »): the type (where it comes from) and the readers it is made for
-const MCATS=[["manga","Manga"],["manhwa","Manhwa"],["manhua","Manhua"],["d0","Shōnen"],["d1","Seinen"],["d2","Shōjo"],["d3","Josei"],["d4","Enfants"]];
+const MCATS=[["manga","Manga"],["manhwa","Manhwa"],["manhua","Manhua"],["d0","Shōnen"],["d1","Seinen"],["d2","Shōjo"],["d3","Josei"]];
 const MCATL=Object.fromEntries(MCATS);
 function catOK(r,t){if(!t)return true;if(t[0]==="d"){const v=r&&META.manga&&META.manga.r[r.k];return !!v&&v[1]===+t.slice(1)}return rowType(r)===t}
 let mType="";try{const v=localStorage.getItem("mType");if(MCATL[v])mType=v}catch(_){}
