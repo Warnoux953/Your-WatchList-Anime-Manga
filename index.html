@@ -493,6 +493,7 @@ summary{cursor:pointer;font-weight:700;font-size:.85rem}
 /* sections Ma liste / Calendrier / Découvrir: a bar of their own at the bottom, apart from the categories (the owner, 2026-11-30) */
 /* « Mes tomes » table: mangas in columns, volumes in rows; names and « Tome n » stay in view while it scrolls */
 .tomes-h{margin:0 0 10px}
+.tomes-nav{float:right;display:flex;gap:6px;margin:0 0 8px 10px}.tomes-nav .btn{min-width:46px;height:40px;padding:0 12px;font-size:1.5rem;line-height:1}
 .tomes-wrap{overflow:auto;max-height:calc(100svh - 250px);border:1px solid var(--line);border-radius:14px;background:var(--surface);overscroll-behavior:contain}
 .tomes{border-collapse:separate;border-spacing:0;font-size:.85rem}
 .tomes th,.tomes td{padding:0;text-align:center;border-bottom:1px solid var(--line)}
@@ -1877,13 +1878,14 @@ function tomesView(v,list){
   if(!list.length){v.innerHTML=`<div class="empty"><strong>Aucun résultat</strong><span>Essaie un autre titre.</span></div>`;return}
   const cols=list.map(x=>({x,...tomeCount(x),own:new Set(x.own||[])})),max=Math.max(...cols.map(c=>c.c));
   const tot=items().reduce((s,x)=>s+(x.own||[]).length,0);
-  let h=`<p class="hint tomes-h"><b>${list.length}</b> ${list.length>1?"mangas":"manga"} : fais glisser le tableau sur le côté pour tous les voir. Coche les tomes que tu as (<b>${tot}</b> ${tot>1?"tomes possédés":"tome possédé"}).</p><div class="tomes-wrap"><table class="tomes"><thead><tr><th class="tc" scope="col"></th>`;
+  let h=`<div class="tomes-nav"><button type="button" class="btn ghost" data-tscroll="-1" aria-label="Mangas précédents">‹</button><button type="button" class="btn ghost" data-tscroll="1" aria-label="Mangas suivants">›</button></div><p class="hint tomes-h"><b>${list.length}</b> ${list.length>1?"mangas":"manga"} : fais glisser le tableau sur le côté pour tous les voir. Coche les tomes que tu as (<b>${tot}</b> ${tot>1?"tomes possédés":"tome possédé"}).</p><div class="tomes-wrap"><table class="tomes"><thead><tr><th class="tc" scope="col"></th>`;
   h+=cols.map(c=>`<th scope="col"><button type="button" class="tn" data-open="${esc(c.x.id)}">${esc(shown(c.x))}</button><small>${c.own.size} / ${c.known?c.c:"?"}</small></th>`).join("")+`</tr></thead><tbody>`;
   for(let n=1;n<=max;n++)h+=`<tr><th scope="row" class="tc">Tome ${n}</th>`+cols.map(c=>n>c.c?`<td></td>`:`<td><button type="button" class="tb" data-own="${esc(c.x.id)}" data-n="${n}" aria-pressed="${c.own.has(n)}" aria-label="${esc(shown(c.x))}, tome ${n}"${canWrite?"":" disabled"}></button></td>`).join("")+`</tr>`;
   v.innerHTML=h+`</tbody></table></div>`;
   const w=v.querySelector(".tomes-wrap");w.scrollLeft=tomeSX;w.scrollTop=tomeSY;
   w.addEventListener("scroll",()=>{tomeSX=w.scrollLeft;tomeSY=w.scrollTop},{passive:true});
 }
+document.addEventListener("click",e=>{const a=e.target.closest("[data-tscroll]");if(a){const w=$(".tomes-wrap");if(w)w.scrollBy({left:+a.dataset.tscroll*(w.clientWidth-80),behavior:"smooth"});return}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-own]");if(!b||!canWrite)return;
   const x=items().find(i=>i.id===b.dataset.own);if(!x)return;const n=+b.dataset.n,s=new Set(x.own||[]);
   if(s.has(n))s.delete(n);else s.add(n);b.setAttribute("aria-pressed",s.has(n));
