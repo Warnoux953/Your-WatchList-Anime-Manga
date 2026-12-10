@@ -599,6 +599,17 @@ html[data-cat="calendrier"]{--tint:var(--s-cours)}html[data-cat="decouvrir"]{--t
 .search .mic.on{background:var(--accent);color:var(--accent-fg)}
 @media (prefers-reduced-motion:no-preference){.search .mic.on{animation:micp 1.2s ease-in-out infinite}@keyframes micp{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 30%,transparent)}}}
 .search:has(.mic:not([hidden])) input{padding-right:46px}
+/* 2026-12-10: phones fold the Ajouter filters behind a button of the search bar, so the results come right under it */
+.search .ftog{display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:99px;border:0;background:transparent;color:var(--muted);place-items:center;cursor:pointer;padding:0}
+.search .ftog svg{position:static;transform:none;width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.search .ftog.on{color:var(--accent)}.search .ftog.on::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:99px;background:var(--accent)}
+.search .ftog[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+@media (max-width:600px){.sheet .sfwrap{display:none}.sheet .sfwrap.open{display:block}.search .ftog{display:grid}
+  .search:has(.ftog) .mic{right:44px}.search:has(.ftog) input{padding-right:50px}.search:has(.ftog):has(.mic:not([hidden])) input{padding-right:88px}
+  #s-res{margin-top:10px}}
+.prop-go{margin-top:12px}
+.mcats .csep{width:1px;align-self:stretch;background:var(--line);margin:2px 2px}
+.pill.ok{color:var(--s-vu);border-color:color-mix(in srgb,var(--s-vu) 50%,var(--line))}
 /* 11 + quick buttons side by side on the tiles */
 .qrow{display:flex;flex-wrap:wrap;gap:6px}
 .quick.play{text-decoration:none;color:var(--fg);display:inline-flex;align-items:center;gap:4px;border-color:color-mix(in srgb,var(--s-vu) 60%,var(--line))}
@@ -847,7 +858,13 @@ const namesOK={anime:false,manga:false},namesLoading={},namesFail={};
 // k: the item's row in the database, kept on the item once known (rows are only ever added at the end)
 // a double of another row (dup, dedupe.py: Fool Night three times, 2026-12-03) stands for that row
 function rowOf(x,m=mode){const D=DBdata[m];if(D&&Number.isInteger(x.k)&&D[x.k]){const r=D[x.k];return r.dup!=null&&D[r.dup]?D[r.dup]:r}const t=titleMap[m];return t?t.get(norm(x.title))||t.get(norm(x.original||""))||null:null}
-function imgOf(x,m=mode){return rowOf(x,m)}
+function imgOf(x,m=mode){return rowOf(x,m)||(x.alc?{k:-1,u:x.alc}:null)}   // a title added from « Proposer un titre manquant »: its AniList cover
+// « Rechercher dans ma liste » (2026-12-10): all the names of the title (French, English, Japanese), without accents; a typo of one letter
+function myMatch(x,q){const nq=norm(q);if(!nq)return true;const r=rowOf(x);
+  const ks=[norm(x.title),norm(shown(x)),norm(x.original||""),...(r?r.keys:[])];
+  if(ks.some(k=>k.includes(nq)))return true;const sqq=sq(nq);
+  if(sqq.length>=4&&ks.some(k=>sq(k).includes(sqq)))return true;
+  if(nq.length<4)return false;const mx=nq.length>=7?2:1;return ks.some(k=>k&&typoDist(nq,k,mx)<=mx)}
 function hue(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h}
 // posters: each row's picture where it comes from (posters.a.json / posters.m.json, "j:" JustWatch, "a:" AniList, "m:" MyAnimeList)
 const PU={anime:null,manga:null};
@@ -856,7 +873,7 @@ function posterUrl(m,k){const v=PU[m]&&PU[m][k];if(!v)return"";
   if(v.startsWith("a:"))return"https://s4.anilist.co/file/anilistcdn/media/"+v.slice(2);
   if(v.startsWith("m:"))return"https://cdn.myanimelist.net/images/anime/"+v.slice(2)+"l.jpg";return""}
 function cover(t,img,m=mode){
-  if(img&&typeof img==="object"){const u=posterUrl(m,img.k);
+  if(img&&typeof img==="object"){const u=posterUrl(m,img.k)||(img.u&&/^[\w\/.-]+$/.test(img.u)?"https://s4.anilist.co/file/anilistcdn/media/"+img.u:"");
     if(u)return `<div class="cover ld" role="img" aria-label="Affiche de ${esc(t)}" style="background-image:url(${u});background-size:cover;background-position:center ${m==="manga"?"top":"center"}"></div>`}
   const ini=String(t).replace(/[^\p{L}\p{N} ]/gu,"").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
   return `<div class="cover ini" style="--h:${hue(t)}" aria-hidden="true">${esc(ini)}</div>`;
@@ -982,13 +999,13 @@ function render(){
   if(mode==="anime"&&!NEXT)loadNext();
   const pf=platOn()?platF:null;
   if(pf&&full.some(x=>!platOf[x.id]))loadPlats(full);
-  let list=q?full.filter(x=>x.title.toLowerCase().includes(q)||shown(x).toLowerCase().includes(q)||(x.original||"").toLowerCase().includes(q)):full;
+  let list=q?full.filter(x=>myMatch(x,q)):full;
   if(pf)list=list.filter(x=>onPlat(x,pf));
   const shOn=platOn()&&shortF;if(shOn)list=list.filter(isShort);
   const mtOn=mode==="manga"&&tab!=="calendrier"&&tab!=="decouvrir"&&!sel;
   if(mtOn&&!META.manga)loadMeta("manga").then(()=>render()).catch(()=>{});
-  const mt=mtOn&&META.manga?mType:"";if(mt)list=list.filter(x=>mtypeOf(x)===mt);
-  const mchips=mtOn&&META.manga&&full.length>1&&(mt||new Set(full.map(mtypeOf)).size>1)?mTypeChips(full):"";
+  const mt=mtOn&&META.manga?mType:"";if(mt)list=list.filter(x=>catOK(rowOf(x,"manga"),mt));
+  const mchips=mtOn&&META.manga&&(full.length>1||mt)?mTypeChips(full):"";
   const vgOn=tab==="voir"&&!sel&&full.length>1;   // genre filter of « À voir » (the dice follows it)
   if(vgOn&&!GEN)loadGen().then(()=>render()).catch(()=>{});
   const vg=vgOn&&GEN&&vGen[mode]!==""&&GEN.names[+vGen[mode]]?vGen[mode]:"";
@@ -1637,10 +1654,15 @@ function loadMeta(m){if(META[m])return Promise.resolve(META[m]);
 const MTYPE=["manga","manhwa","manhua"],MTYPEL={manga:"Manga",manhwa:"Manhwa",manhua:"Manhua"};
 const rowType=r=>{const v=r&&META.manga&&META.manga.r[r.k];return MTYPE[v?v[0]:0]};
 const mtypeOf=x=>rowType(rowOf(x,"manga"));
-let mType="";try{const v=localStorage.getItem("mType");if(MTYPE.includes(v))mType=v}catch(_){}
+// manga categories (the owner, 2026-12-10: « mettre les catégories de mangas »): the type (where it comes from) and the readers it is made for
+const MCATS=[["manga","Manga"],["manhwa","Manhwa"],["manhua","Manhua"],["d0","Shōnen"],["d1","Seinen"],["d2","Shōjo"],["d3","Josei"],["d4","Enfants"]];
+const MCATL=Object.fromEntries(MCATS);
+function catOK(r,t){if(!t)return true;if(t[0]==="d"){const v=r&&META.manga&&META.manga.r[r.k];return !!v&&v[1]===+t.slice(1)}return rowType(r)===t}
+let mType="";try{const v=localStorage.getItem("mType");if(MCATL[v])mType=v}catch(_){}
 function mTypeChips(list,isRow){
-  const n=t=>list.filter(x=>(isRow?rowType(x):mtypeOf(x))===t).length;
-  return `<div class="pchips" role="group" aria-label="Type"><button type="button" class="chip" data-mtype="" aria-pressed="${!mType}">Tout</button>${MTYPE.map(t=>`<button type="button" class="chip" data-mtype="${t}" aria-pressed="${mType===t}">${MTYPEL[t]}${isRow?"":" "+n(t)}</button>`).join("")}</div>`}
+  const n=t=>list.filter(x=>catOK(isRow?x:rowOf(x,"manga"),t)).length;
+  const b=([t,l])=>{const c=isRow?0:n(t);return isRow||c||mType===t?`<button type="button" class="chip" data-mtype="${t}" aria-pressed="${mType===t}">${l}${isRow?"":" "+c}</button>`:""};
+  return `<div class="pchips mcats" role="group" aria-label="Catégorie"><button type="button" class="chip" data-mtype="" aria-pressed="${!mType}">Tout</button>${MCATS.slice(0,3).map(b).join("")}<span class="csep" aria-hidden="true"></span>${MCATS.slice(3).map(b).join("")}</div>`}
 function metaHTML(r,md){                      // fiche: « Studio MAPPA · Shōnen » (animes), « Manhwa · Seinen » (mangas)
   const M_=META[md],v=r&&M_&&M_.r[r.k];const out=[];
   if(md==="anime"){if(v&&v[0].length)out.push(`<span>Studio ${v[0].map(i=>`<button type="button" class="linkbtn" data-studio="${i}">${esc(M_.st[i])}</button>`).join(", ")}</span>`)}
@@ -1827,7 +1849,7 @@ $("#dock").addEventListener("click",e=>{const b=e.target.closest("[data-sec]");i
 })();
 
 /* ---------- anime database search ---------- */
-const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’']/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const norm=s=>String(s).normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’']/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const getJSON=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 // usual names (French platforms' name, e.g. The Promised Neverland): shown instead of the romaji title; saved titles stay as they are
 var FRT=null,frtP=null,FPS=null,FPM=null,FRTM=null,frtPM=null;   // FRTM: names used in France for mangas (fr_titles_m.json, Wikidata → French Wikipedia title)
@@ -1902,7 +1924,7 @@ function typoDist(nq,k,max){             // the whole name, its start (as long a
 }
 // "Ajouter" filters: by airing / publishing status of the row
 const SFILT={anime:[["","Tout"],["on","En diffusion"],["fin","Terminé"],["up","Annoncé"]],manga:[["","Tout"],["on","En cours"],["fin","Terminé"]]};
-let sFilt="",sGenre="",sPlat="",sVF="";   // sVF: "" | "VF" | "VOSTFR"
+let sFilt="",sGenre="",sPlat="",sVF="",sCat="";   // sCat: manga category (MCATS)   // sVF: "" | "VF" | "VOSTFR"
 let PL=null,plLoading=null;              // plats.json (build_plats.py): {platform: [rows]} in France, « VF » and « VF <platform> »: dubbed in French there
 function loadPL(){if(!plLoading)plLoading=getJSON("plats.json").then(d=>{PL={};for(const k in d)PL[k]=new Set(d[k]);return PL}).catch(e=>{plLoading=null;throw e});return plLoading}
 const pPass=r=>!sPlat||mode!=="anime"||!!(PL&&PL[sPlat]&&PL[sPlat].has(r.k));
@@ -1910,16 +1932,31 @@ const vPass=r=>{if(!sVF||mode!=="anime")return true;const s=PL&&PL[sPlat?sVF+" "
 let GEN=null,genLoading=null;            // genres.json (build_genres.py): {names, anime:{row:[i…]}, manga:{…}}
 function loadGen(){if(!genLoading)genLoading=getJSON("genres.json").then(d=>{GEN=d;return d}).catch(e=>{genLoading=null;throw e});return genLoading}
 const gPass=r=>{if(sGenre==="")return true;const g=GEN&&GEN[mode]&&GEN[mode][r.k];return !!g&&g.includes(+sGenre)};
-const sPass=r=>r.dup==null&&gPass(r)&&pPass(r)&&vPass(r)&&(!sFilt||(sFilt==="on"?r.st2==="on"||r.st2==="hi":sFilt==="up"?r.st2==="up":r.st2!=="on"&&r.st2!=="hi"&&r.st2!=="up"));
+const sPass=r=>r.dup==null&&gPass(r)&&(!sCat||mode!=="manga"||catOK(r,sCat))&&pPass(r)&&vPass(r)&&(!sFilt||(sFilt==="on"?r.st2==="on"||r.st2==="hi":sFilt==="up"?r.st2==="up":r.st2!=="on"&&r.st2!=="hi"&&r.st2!=="up"));
 function browse(){                       // a filter and no text: the most popular titles that pass it
   const pop=mode==="anime"?r=>r.pr||1e9:r=>-(r.n||0);
   return DBdata[mode].filter(sPass).sort((a,b)=>pop(a)-pop(b)).slice(0,24).map(r=>({r,title:r.t,alt:"",img:r}));
 }
 let lastFuzzy=false;
+/* search v2 (the owner, 2026-12-10: « prendre en compte les fautes d'orthographe, améliorer la pertinence »): the same name written
+   with or without spaces, long vowels or double letters (« Shingeki no Kyojin » / « shingekinokiojin », « Boku no Hero » / « bokunohiro »,
+   « Dragonball », « One Punch-Man » / « onepunchman ») counts nearly as an exact name; a typo in each word of a longer name
+   (« atack on titn », « jujustu kaisen ») still finds it */
+const sq=k=>k.replace(/ /g,"").replace(/ou/g,"o").replace(/uu/g,"u").replace(/oo/g,"o").replace(/ei/g,"e").replace(/y(?=[aou])/g,"i").replace(/(.)\1+/g,"$1");
+function sqKeys(r){if(!r._sq||r._sq.length!==r.keys.length)r._sq=r.keys.map(sq);return r._sq}
+function wordsTypo(toks,k,i){            // every word typed is a word of the name (one letter off, two from 7 letters; the last one may be cut)
+  const ws=k.split(" ");let off=0;
+  for(let j=0;j<toks.length;j++){const t=toks[j],last=j===toks.length-1;let ok=false;
+    for(const w of ws){if(w===t||last&&t.length>=2&&w.startsWith(t)){ok=true;break}}
+    if(!ok){if(t.length<4)return 0;const mx=t.length>=7?2:1;
+      for(const w of ws){if(Math.abs(w.length-t.length)<=mx&&osa(t,w,mx)<=mx||last&&w.length>t.length&&osa(t,w.slice(0,t.length),1)<=1){ok=true;break}}
+      if(!ok)return 0;off++}}
+  return off?36-(i?4:0):0}
 function lookup(q){
   const nq=norm(q);if(!nq)return[];
   const toks=nq.split(" "),out=[];
   const el=/^[aeiouyh]/.test(nq);   // "attaque" also finds "L'Attaque…" (the apostrophe is dropped, so it reads "lattaque")
+  const sqq=sq(nq);
   for(const r of DBdata[mode]){
     if(!sPass(r))continue;
     let best=0,bi=0;
@@ -1930,19 +1967,27 @@ function lookup(q){
       else if(k.startsWith(nq)||el&&(k.startsWith("l"+nq)||k.startsWith("d"+nq)))sc=i?72:80;
       else if((" "+k).includes(" "+nq)||el&&((" "+k).includes(" l"+nq)||(" "+k).includes(" d"+nq)))sc=i?57:65;else if(k.includes(nq))sc=i?40:45;
       else if(toks.length>1&&toks.every(t=>k.includes(t)))sc=i?30:35;
+      if(sc<80&&sqq.length>=4){const s=sqKeys(r)[i];if(s===sqq)sc=i?82:92;else if(sc<65&&s.startsWith(sqq))sc=i?62:70;else if(sc<40&&sqq.length>=6&&s.includes(sqq))sc=i?38:42}
       if(sc>best){best=sc;bi=i}
     }
     if(best)out.push({r,best,bi,full:!bi||best===85});
   }
   // typos ("naurto", "one pice"): names one or two letters away count, below the real matches
   lastFuzzy=false;
+  if(nq.length>=4&&out.filter(o=>o.best>=45).length<3&&toks.length>1&&toks.some(t=>t.length>=4)){   // a typo in one of the words
+    const seen=new Set(out.map(o=>o.r));
+    for(const r of DBdata[mode]){if(seen.has(r)||!sPass(r))continue;let best=0,bi=0;
+      for(let i=0;i<r.keys.length;i++){const sc=wordsTypo(toks,r.keys[i],i);if(sc>best){best=sc;bi=i}}
+      if(best)out.push({r,best,bi,full:!bi,fz:true})}
+  }
   if(nq.length>=4&&out.filter(o=>o.best>=45).length<3){
     const max=nq.length>=7?2:1,seen=new Set(out.map(o=>o.r)),c0=nq[0],w0=" "+c0;   // the first letter is rarely the wrong one: only names (or words) starting with it
     for(const r of DBdata[mode]){
       if(seen.has(r)||!sPass(r))continue;
       let best=0,bi=0;
       for(let i=0;i<r.keys.length;i++){const k=r.keys[i];if(k.length<nq.length-max||(k[0]!==c0&&!k.includes(w0)))continue;
-        const dd=typoDist(nq,k,max);if(dd<=max){const sc=(dd===1?42:28)-(i?4:0);if(sc>best){best=sc;bi=i}}}
+        let dd=typoDist(nq,k,max);if(dd>max&&sqq.length>=4){const s=sqKeys(r)[i];dd=Math.min(dd,osa(sqq,s,max),s.length>sqq.length?osa(sqq,s.slice(0,sqq.length),max):max+1)}
+        if(dd<=max){const sc=(dd===1?42:28)-(i?4:0);if(sc>best){best=sc;bi=i}}}
       if(best){out.push({r,best,bi,full:!bi,fz:true})}
     }
   }
@@ -1965,8 +2010,8 @@ const SEAS=/(?:\s*[-–:,(]\s*|\s+)(?:(?:saison|season|s|part|partie|cour|arc)\s
 function batchTier(r,nq){const a=nq.replace(ART,""),v=k=>k===nq||k==="l"+nq||k==="d"+nq||k.replace(ART,"")===a;
   return v(r.keys[0])?3:r.keys.some(v)?2:r.keys.some(k=>k.startsWith(nq+" ")||k.startsWith("l"+nq+" "))?1:0}
 function batchMatch1(q){
-  const A=mode==="anime",keep=[sFilt,sGenre,sPlat,sVF];sFilt=sGenre=sPlat=sVF="";
-  let cs;try{cs=lookup(q).slice(0,5)}finally{[sFilt,sGenre,sPlat,sVF]=keep}
+  const A=mode==="anime",keep=[sFilt,sGenre,sPlat,sVF,sCat];sFilt=sGenre=sPlat=sVF=sCat="";
+  let cs;try{cs=lookup(q).slice(0,5)}finally{[sFilt,sGenre,sPlat,sVF,sCat]=keep}
   const far=(c,t)=>A?(c.r.pr||1e9)>=3*(t.r.pr||1e9):(c.r.n||0)*3<=(t.r.n||0);   // much less known than the first one
   const nq=norm(q),fz=lastFuzzy;let t0=cs[0]?batchTier(cs[0].r,nq):0;
   const j=t0<3?cs.findIndex(c=>batchTier(c.r,nq)>t0&&!far(c,cs[0])):-1;   // a title named exactly so first, unless much less known
@@ -2154,7 +2199,7 @@ function discoverHTML(){
   const mineK=new Set(),mineT=new Set();for(const x of items()){const r=rowOf(x);if(r)mineK.add(r.k);mineT.add(norm(x.title))}
   if(!A&&!META.manga)loadMeta("manga").then(()=>render()).catch(()=>{});
   const dmt=!A&&META.manga?mType:"";
-  const free=r=>r.dup==null&&!mineK.has(r.k)&&!mineT.has(norm(r.t))&&vfOK(r)&&(!dmt||rowType(r)===dmt);
+  const free=r=>r.dup==null&&!mineK.has(r.k)&&!mineT.has(norm(r.t))&&vfOK(r)&&catOK(r,dmt);
   const pop=A?r=>r.pr||1e9:r=>-(r.n||0);
   const top=(f,n)=>D.filter(r=>f(r)&&free(r)).sort((a,b)=>pop(a)-pop(b)).slice(0,n);
   const card=(r,extra,hide,nost)=>{const st=nost?"":discState(r);return `<li><button type="button" class="dcard" data-disc="${r.k}" aria-label="${esc(frName(r))}">${cover(r.t,r)}<span class="t">${esc(frName(r))}</span>${st?`<span class="meta dst${r.st2==="on"?" on":""}">${esc(st)}</span>`:""}${extra?`<span class="meta">${esc(extra)}</span>`:""}</button>${hide&&canWrite?xHide(r):""}${canWrite&&r.st2!=="up"?`<button type="button" class="seenbtn" data-seen="${r.k}">✓ Déjà ${A?"vu":"lu"}</button>`:""}</li>`};
@@ -2278,6 +2323,22 @@ function pickRandom(){            // one title of the list on screen (search and
 }
 function snHTML(x){const k=x.sn?Object.keys(x.sn).filter(k=>typeof x.sn[k]==="number").sort((a,b)=>a-b):[];if(!k.length)return"";
   return `<div class="info-sec"><h3>Ma note par saison</h3><div class="mynotes">${k.map(s=>`<span>Saison ${s}<b>${fmt(x.sn[s])}</b></span>`).join("")}</div></div>`}
+/* « Où le lire » (the owner, 2026-12-10: « des liens qui redirigent l'utilisateur vers le manga »): only legal sources. reads/r{row>>12}.json
+   {s: [sites], r: {row: [[site index, url, fr|en|ja]]}} = the official reading sites AniList lists (publishers' apps and sites),
+   French first; and the volumes in a French bookshop */
+const READS={},readsP={};
+function loadReads(n){if(!readsP[n])readsP[n]=getJSON("reads/r"+n+".json").then(d=>READS[n]=d||{s:[],r:{}}).catch(e=>{delete readsP[n];throw e});return readsP[n]}
+const LANGFR={fr:"en français",en:"en anglais",ja:"en japonais"};
+function fillRead(r){
+  const n=r.k>>12;
+  const draw=()=>{const el=$("#i-read");if(!el)return;const R=READS[n];
+    const ls=((R&&R.r[r.k])||[]).map(([i,u,l])=>[R.s[i]||"",u,l]).filter(l=>l[0]&&safeUrl(l[1]));
+    const fr=r.vf>0,shop=`https://www.fnac.com/SearchResult/ResultList.aspx?Search=${encodeURIComponent(frName(r,"manga"))}&sft=1&sa=0`;
+    el.innerHTML=(ls.length?`<div class="watch">${ls.map(([s,u,lg])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s)}${LANGFR[lg]?` <small>${LANGFR[lg]}</small>`:""}</a>`).join("")}</div><p class="hint" style="margin-top:6px">Sites officiels de lecture (éditeurs).</p>`
+      :`<p class="hint">Pas de site de lecture officiel connu pour ce manga.</p>`)
+      +`<div class="watch" style="margin-top:8px"><a href="${esc(shop)}" target="_blank" rel="noopener">${fr?"Acheter les tomes en France":"Chercher en librairie"} <small>Fnac</small></a></div>`};
+  if(READS[n])draw();else loadReads(n).then(draw).catch(draw);
+}
 function openInfo(x,opt){
   if(!x)return;
   if(canWrite&&newEps(x)){const r0=rowOf(x,"anime");put({...x,seenE:airedE(r0)}).catch(e=>console.error(e))}   // badge seen
@@ -2285,12 +2346,13 @@ function openInfo(x,opt){
   const st=m.status[x.status]||"",pv=!!(opt&&opt.preview);
   const notes=seenSt(x.status)&&x.notes?`<div class="info-sec"><h3>Ma note${typeof x.score==="number"?" : "+fmt(x.score)+"/10":""}</h3><div class="mynotes cb">${m.crit.map(([k,l])=>{const v=x.notes[k];return `<span>${esc(l)}<b>${v!=null?fmt(v):"–"}</b><i class="nb${typeof v==="number"?"":" na"}" aria-hidden="true"><i style="width:${typeof v==="number"?Math.max(0,Math.min(100,v*10)):0}%"></i></i></span>`}).join("")}</div></div>`:"";
   const avis=seenSt(x.status)&&x.comment?`<div class="info-sec"><h3>Mon avis</h3><p class="quote">${esc(x.comment)}</p></div>`:"";
-  host.innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet info" role="dialog" aria-modal="true" aria-label="${esc(shown(x))}"><div class="sheet-art" aria-hidden="true">${cover(x.title,r)}</div>
+  host.innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet info" role="dialog" aria-modal="true" aria-label="${esc(shown(x))}"><div class="sheet-art" aria-hidden="true">${cover(x.title,r||imgOf(x))}</div>
     ${opt&&opt.rand?`<div class="randbar"><span>${DICE}Tiré au hasard parmi ${opt.rand} ${mode==="anime"?"animes":"mangas"}</span><button type="button" class="btn ghost sm" id="i-again">Un autre</button>${canWrite&&x.status==="voir"?`<button type="button" class="btn sm" id="i-go">${mode==="anime"?"Je le regarde":"Je le lis"}</button>`:""}</div>`:""}
-    <div class="info-head">${cover(x.title,r)}<div class="cbody"><div class="t">${esc(shown(x))}</div>${r?`<div class="imeta" id="i-meta" data-k="${r.k}">${META[mode]?metaHTML(r,mode):""}</div>`:""}${shown(x)!==x.title?`<div class="meta">${esc(x.title)}</div>`:x.original&&x.original!==x.title?`<div class="meta">${esc(x.original)}</div>`:""}${infoHTML(r)}${soonHTML(x)}${catchHTML(x)}${pv?(canWrite?`<button type="button" class="btn sm" data-add>Ajouter à ma liste</button>`:`<span class="pill out">Pas dans ta liste</span>`):`<span class="pill ${x.status}">${esc(st)}</span>`}</div></div>
+    <div class="info-head">${cover(x.title,r||imgOf(x))}<div class="cbody"><div class="t">${esc(shown(x))}</div>${r?`<div class="imeta" id="i-meta" data-k="${r.k}">${META[mode]?metaHTML(r,mode):""}</div>`:""}${shown(x)!==x.title?`<div class="meta">${esc(x.title)}</div>`:x.original&&x.original!==x.title?`<div class="meta">${esc(x.original)}</div>`:""}${infoHTML(r)}${soonHTML(x)}${catchHTML(x)}${pv?(canWrite?`<button type="button" class="btn sm" data-add>Ajouter à ma liste</button>`:`<span class="pill out">Pas dans ta liste</span>`):`<span class="pill ${x.status}">${esc(st)}</span>`}</div></div>
     ${r?`<div class="info-sec" id="i-intro"><p class="syn hint" id="i-syn">Chargement…</p></div>`:""}
     ${notes}${avis}
     ${mode==="anime"?`<div class="info-sec"><h3>Où le regarder</h3><div id="i-watch"><p class="hint">${r?"Chargement…":"Information indisponible pour ce titre."}</p></div></div>`:""}
+    ${mode==="manga"&&r?`<div class="info-sec"><h3>Où le lire</h3><div id="i-read"><p class="hint">Chargement…</p></div></div>`:""}
     ${r?`<div class="info-sec" id="i-link" hidden></div>`:""}
     ${mode==="anime"&&r?`<div class="info-sec" id="i-order" hidden></div>`:""}
     ${mode==="anime"&&r?`<div class="info-sec" id="i-recs" hidden><h3>Les fans ont aussi aimé</h3><ul class="recs"></ul></div>`:""}
@@ -2307,6 +2369,7 @@ function openInfo(x,opt){
   const del=$("#i-del");if(del)del.onclick=()=>{$("#i-confirm").innerHTML=`<div class="confirm">Supprimer « ${esc(shown(x))} » ? <button type="button" class="btn danger" id="i-yes">Oui, supprimer</button></div>`;
     $("#i-yes").onclick=async()=>{try{await remove(x.id);close();toast("Supprimé")}catch(e){fail(e)}}};
   if(!r)return;
+  if(mode==="manga")fillRead(r);
   const md=mode;
   if(md==="anime"){fillRecs(r);fillOrder(r)}
   if(!META[md])fillMeta(r,md);
@@ -2357,9 +2420,10 @@ function openSheet(x,forceStatus,rate,pre){
   function searchStep(){
     host.innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="sf" novalidate>
       <h2>Ajouter ${m.one}</h2>
-      <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="s-q" type="search" placeholder="Tape le nom, ex. ${mode==="anime"?"Frieren":"One Piece"}" aria-label="Titre" autocomplete="off"><button type="button" class="mic" data-mic="s-q"${DICT?"":" hidden"} aria-label="Chercher à la voix" title="Chercher à la voix"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
+      <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="s-q" type="search" placeholder="Tape le nom, ex. ${mode==="anime"?"Frieren":"One Piece"}" aria-label="Titre" autocomplete="off"><button type="button" class="ftog" id="s-ftog" aria-expanded="false" aria-controls="s-fw" aria-label="Filtres" title="Filtres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button><button type="button" class="mic" data-mic="s-q"${DICT?"":" hidden"} aria-label="Chercher à la voix" title="Chercher à la voix"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
+      <div class="sfwrap" id="s-fw">
       <div class="pchips sfilt" role="group" aria-label="Filtrer">${SFILT[mode].map(([k,l])=>`<button type="button" class="chip" data-sf="${k}" aria-pressed="${sFilt===k}">${l}</button>`).join("")}${mode==="anime"?`<button type="button" class="chip vfc" data-svf="VF" aria-pressed="${sVF==="VF"}" title="Doublés en français">VF</button><button type="button" class="chip" data-svf="VOSTFR" aria-pressed="${sVF==="VOSTFR"}" title="Version originale sous-titrée en français">VOSTFR</button>`:""}</div>
-      <div class="${mode==="anime"?"sels":""}"><label class="gsel"><span>Genre</span><select id="s-genre" disabled aria-label="Genre"><option value="">Chargement…</option></select></label>${mode==="anime"?`<label class="gsel psel"><span>Plateforme</span><select id="s-plat" aria-label="Plateforme"><option value="">Toutes les plateformes</option>${P5.map(p=>`<option value="${p}"${sPlat===p?" selected":""}>${p==="Amazon Prime"?"Prime Video":p}</option>`).join("")}</select></label>`:""}</div>
+      <div class="sels"><label class="gsel"><span>Genre</span><select id="s-genre" disabled aria-label="Genre"><option value="">Chargement…</option></select></label>${mode==="manga"?`<label class="gsel csel"><span>Catégorie</span><select id="s-cat" aria-label="Catégorie"><option value="">Toutes les catégories</option>${MCATS.map(([k,l])=>`<option value="${k}"${sCat===k?" selected":""}>${l}</option>`).join("")}</select></label>`:""}${mode==="anime"?`<label class="gsel psel"><span>Plateforme</span><select id="s-plat" aria-label="Plateforme"><option value="">Toutes les plateformes</option>${P5.map(p=>`<option value="${p}"${sPlat===p?" selected":""}>${p==="Amazon Prime"?"Prime Video":p}</option>`).join("")}</select></label>`:""}</div></div>
       <div id="s-res"><p class="hint">Chargement de la base de ${mode==="anime"?"données des animes":"données des mangas"}…</p></div>
       <div class="actions"><button type="button" class="btn ghost" id="s-manual">Saisir à la main</button><div class="right"><button type="button" class="btn ghost" id="s-cancel">Annuler</button></div></div>
     </form></div>`;
@@ -2368,7 +2432,8 @@ function openSheet(x,forceStatus,rate,pre){
     $("#s-manual").onclick=()=>{d.title=$("#s-q").value.trim();delete d._r;detailsStep(true)};
     $("#sf").addEventListener("submit",e=>e.preventDefault());
     const res=$("#s-res");let last=[];
-    res.addEventListener("click",e=>{if(e.target.closest("[data-bulk]"))bulkStep();   // « Ajouter plusieurs d'un coup »
+    const propBtn=canWrite?`<button type="button" class="btn ghost pill prop-go" data-prop>Il manque ${mode==="anime"?"un anime":"un manga"} ? Propose-le</button>`:"";
+    res.addEventListener("click",e=>{if(e.target.closest("[data-bulk]"))bulkStep();if(e.target.closest("[data-prop]"))propStep($("#s-q").value.trim());   // « Ajouter plusieurs d'un coup »
       const hd=e.target.closest("[data-hide]");if(hd){e.stopPropagation();hideRec(+hd.dataset.hide);forYouShow()}});   // « Pas pour moi »
     if(!SFILT[mode].some(([k])=>k===sFilt))sFilt="";
     $(".sfilt").onclick=e=>{
@@ -2379,6 +2444,14 @@ function openSheet(x,forceStatus,rate,pre){
         show();return}
       const b=e.target.closest("[data-sf]");if(!b)return;sFilt=b.dataset.sf;
       $(".sfilt").querySelectorAll("[data-sf]").forEach(x=>x.setAttribute("aria-pressed",x===b));show();$("#s-q").focus()};
+    const ftog=$("#s-ftog"),fw=$("#s-fw");
+    const fOn=()=>ftog.classList.toggle("on",!!(sFilt||sGenre!==""||sPlat||sVF||sCat));fOn();
+    ftog.onclick=()=>{const o=fw.classList.toggle("open");ftog.setAttribute("aria-expanded",o)};
+    fw.addEventListener("change",()=>setTimeout(fOn));fw.addEventListener("click",()=>setTimeout(fOn));
+    const cs=$("#s-cat");
+    if(cs){cs.closest(".gsel").classList.toggle("on",!!sCat);cs.onchange=()=>{sCat=cs.value;cs.closest(".gsel").classList.toggle("on",!!sCat);
+      if(sCat&&!META.manga)loadMeta("manga").then(()=>{if(res.isConnected)show()}).catch(()=>{});show()}}
+    if(sCat&&mode==="manga"&&!META.manga)loadMeta("manga").then(()=>{if(res.isConnected)show()}).catch(()=>{});
     const gs=$("#s-genre");
     const fillGenres=()=>{if(!GEN||!gs.isConnected)return;gs.innerHTML=`<option value="">Tous les genres</option>`+GEN.names.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join("");gs.value=sGenre;gs.disabled=false};
     loadGen().then(fillGenres).catch(()=>{if(gs.isConnected)gs.closest(".gsel").hidden=true});
@@ -2395,22 +2468,24 @@ function openSheet(x,forceStatus,rate,pre){
           el.textContent=ps.length?ps.join(" · "):"Sur aucune des 5 plateformes";el.classList.toggle("none",!ps.length)}).catch(()=>{})}},350);
     }
     const idle=(mode==="anime"?`<p class="hint">Tape le nom en français, anglais ou japonais. Les saisons d'une même série sont regroupées ; une suite avec un autre nom est à part.</p>`:`<p class="hint">Tape le titre du manga, en anglais, en japonais ou en romaji.</p>`)
-      +`<button type="button" class="btn ghost pill bulk-go" data-bulk><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7M18 14v8M14 18h8"/></svg>Ajouter plusieurs ${mode==="anime"?"animes":"mangas"} d'un coup</button>`;
+      +(canWrite?`<button type="button" class="btn ghost pill prop-go" data-prop>Il manque ${mode==="anime"?"un anime":"un manga"} ? Propose-le</button>`:"")+`<button type="button" class="btn ghost pill bulk-go" data-bulk><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7M18 14v8M14 18h8"/></svg>Ajouter plusieurs ${mode==="anime"?"animes":"mangas"} d'un coup</button>`;
     function show(){
       const q=$("#s-q").value.trim();if(!DBdata[mode])return;
       const vfOn=mode==="anime"&&sVF,plOn=mode==="anime"&&(!!sPlat||vfOn);
       if(plOn&&!PL){res.innerHTML=`<p class="hint">Chargement des plateformes…</p>`;return}
       const vfNote=vfOn&&sPlat==="Netflix"?`<p class="hint">Netflix n'indique pas les langues de ses animes.</p>`:"";
       if(q.length<2){
-        if(!sFilt&&sGenre===""&&!plOn){res.innerHTML=idle;return}
+        if(!sFilt&&sGenre===""&&!plOn&&!(sCat&&mode==="manga")){res.innerHTML=idle;return}
+        if(sCat&&mode==="manga"&&!META.manga){res.innerHTML=`<p class="hint">Chargement des catégories…</p>`;return}
         if(sGenre!==""&&!GEN){res.innerHTML=`<p class="hint">Chargement des genres…</p>`;loadGen().then(()=>{if(res.isConnected)show()}).catch(()=>{});return}
-        last=browse();const lab=[sGenre!==""?GEN.names[+sGenre]:"",mode==="anime"&&sPlat?(sPlat==="Amazon Prime"?"Prime Video":sPlat):"",vfOn||"",sFilt?SFILT[mode].find(([k])=>k===sFilt)[1]:""].filter(Boolean).join(" · ");
+        last=browse();const lab=[mode==="manga"&&sCat?MCATL[sCat]:"",sGenre!==""?GEN.names[+sGenre]:"",mode==="anime"&&sPlat?(sPlat==="Amazon Prime"?"Prime Video":sPlat):"",vfOn||"",sFilt?SFILT[mode].find(([k])=>k===sFilt)[1]:""].filter(Boolean).join(" · ");
         res.innerHTML=last.length?`<p class="hint sfuzzy">Les plus populaires : ${esc(lab)}. Tape un nom pour chercher dedans.</p><ul class="cands">${last.map((c,i)=>cand(c,i)).join("")}</ul>`:vfNote||`<p class="hint">Rien dans « ${esc(lab)} ».</p>`;
         bindCands();fillPlats();return}
       if(sGenre!==""&&!GEN){res.innerHTML=`<p class="hint">Chargement des genres…</p>`;loadGen().then(()=>{if(res.isConnected)show()}).catch(()=>{});return}
+      if(sCat&&mode==="manga"&&!META.manga){res.innerHTML=`<p class="hint">Chargement des catégories…</p>`;return}
       last=lookup(q);
-      if(!last.length){res.innerHTML=vfNote||`<p class="hint">Aucun résultat pour « ${esc(q)} »${sFilt||vfOn?" avec ce filtre":""}. ${sFilt||vfOn?"Essaie « Tout »"+(vfOn?" sans « "+vfOn+" »":"")+", le":"Essaie le"} titre anglais ou japonais, ou saisis-le à la main.</p>`;return}
-      res.innerHTML=(lastFuzzy?`<p class="hint sfuzzy">Pas de titre exact pour « ${esc(q)} ». Voici les plus proches :</p>`:"")+`<ul class="cands">${last.map((c,i)=>cand(c,i)).join("")}</ul>`;
+      if(!last.length){res.innerHTML=(vfNote||`<p class="hint">Aucun résultat pour « ${esc(q)} »${sFilt||vfOn||sCat?" avec ce filtre":""}. ${sFilt||vfOn?"Essaie « Tout »"+(vfOn?" sans « "+vfOn+" »":"")+", le":"Essaie le"} titre anglais ou japonais, ou propose-le ci-dessous.</p>`)+propBtn;return}
+      res.innerHTML=(lastFuzzy?`<p class="hint sfuzzy">Pas de titre exact pour « ${esc(q)} ». Voici les plus proches :</p>`:"")+`<ul class="cands">${last.map((c,i)=>cand(c,i)).join("")}</ul>`+propBtn;
       fillPlats();bindCands();
     }
     function forYouShow(){            // « Pour toi »: what the fans of my best-rated animes liked most (recs.json)
@@ -2433,6 +2508,58 @@ function openSheet(x,forceStatus,rate,pre){
       .catch(()=>{res.innerHTML=`<p class="hint">La base de données n'a pas pu se charger. Vérifie ta connexion et rouvre cette fenêtre, ou saisis le titre à la main.</p>`});
     loadNames().then(()=>{if(res.isConnected&&DBdata[mode])show()}).catch(()=>{});
     setTimeout(()=>$("#s-q").focus(),50);
+  }
+
+  /* « Proposer un anime manquant » (the owner, 2026-12-10, « avec vérification avant ajout, exclusion des hentais notamment »):
+     looked up on AniList, then checked: it exists, it is not already in the database (MyAnimeList number, else the same name),
+     and it is not for adults (AniList « isAdult » or the Hentai genre: refused, never shown with its picture). A checked title
+     goes in the list with its AniList name and cover. */
+  function propStep(q0){
+    const A=mode==="anime";let MAL=null,busy=false,found=[];
+    host.innerHTML=`<div class="sheet-bg" id="bg"><form class="sheet" id="pf" novalidate>
+      <h2>Proposer ${A?"un anime":"un manga"} manquant</h2>
+      <p class="hint">Je le cherche sur AniList et je vérifie qu'il existe, qu'il n'est pas déjà dans la base et qu'il n'est pas réservé aux adultes (les hentais sont refusés).</p>
+      <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="p-q" type="search" placeholder="Nom ${A?"de l'anime":"du manga"} (français, anglais ou japonais)" aria-label="Titre" autocomplete="off" value="${esc(q0||"")}"></div>
+      <div id="p-res"></div>
+      <div class="actions"><button type="button" class="btn ghost" id="p-back">← Recherche</button><div class="right"><button type="button" class="btn ghost" id="p-cancel">Annuler</button><button class="btn" type="submit" id="p-go">Vérifier</button></div></div>
+    </form></div>`;
+    const res=$("#p-res"),qi=$("#p-q");
+    $("#bg").addEventListener("click",e=>{if(e.target.id==="bg")close()});
+    $("#p-cancel").onclick=close;$("#p-back").onclick=()=>searchStep();
+    const inDB=a=>{const D=DBdata[mode];if(!D)return null;const t=MAL&&MAL[A?"a":"m"],k=a.idMal&&t?t[a.idMal]:undefined;
+      let r=Number.isInteger(k)&&D[k]?D[k]:null;if(r&&r.dup!=null&&D[r.dup])r=D[r.dup];if(r)return r;
+      for(const n of [a.title.romaji,a.title.english,a.title.native]){if(!n)continue;const x=titleMap[mode]&&titleMap[mode].get(norm(n));if(x)return x}return null};
+    const adult=a=>a.isAdult||(a.genres||[]).includes("Hentai");
+    const what=a=>[a.format?({TV:"Série",TV_SHORT:"Série courte",MOVIE:"Film",OVA:"OAV",ONA:"ONA",SPECIAL:"Spécial",MUSIC:"Clip",MANGA:"Manga",ONE_SHOT:"One-shot",NOVEL:"Roman"}[a.format]||a.format):"",
+      a.startDate&&a.startDate.year||"",A&&a.episodes?a.episodes+" épisode"+(a.episodes>1?"s":""):"",!A&&a.chapters?a.chapters+" chapitres":""].filter(Boolean).join(" · ");
+    const nameOf=a=>a.title.english&&a.countryOfOrigin!=="JP"?a.title.english:a.title.romaji||a.title.english||a.title.native;
+    const cpath=a=>{const u=a.coverImage&&(a.coverImage.large||a.coverImage.medium)||"";const i=u.indexOf("/anilistcdn/media/");return i>0?u.slice(i+18):""};
+    async function check(){
+      const q=qi.value.trim();if(q.length<2||busy){qi.focus();return}busy=true;$("#p-go").disabled=true;
+      res.innerHTML=`<p class="hint">Vérification sur AniList…</p>`;
+      try{
+        const [j]=await Promise.all([fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
+          body:JSON.stringify({query:"query($s:String,$t:MediaType){Page(perPage:8){media(search:$s,type:$t,sort:SEARCH_MATCH){id idMal isAdult genres format episodes chapters countryOfOrigin startDate{year} title{romaji english native} coverImage{large}}}}",variables:{s:q,t:A?"ANIME":"MANGA"}})}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),
+          MAL?null:getJSON("mal.json").then(d=>MAL=d).catch(()=>null),loadDB()]);
+        found=(j&&j.data&&j.data.Page&&j.data.Page.media)||[];
+        const ok=found.filter(a=>!adult(a)),nAd=found.length-ok.length;
+        if(!found.length){res.innerHTML=`<p class="hint">AniList ne connaît aucun ${A?"anime":"manga"} de ce nom. Vérifie l'orthographe ou essaie le nom anglais ou japonais.</p>`;return}
+        res.innerHTML=(ok.length?`<ul class="cands">${ok.map(a=>{const r=inDB(a),i=found.indexOf(a);
+          return `<li><button type="button" class="cand" data-pa="${i}">${r?cover(r.t,r):cover(nameOf(a),{k:-1,u:cpath(a)})}<span class="cbody"><span class="t">${esc(r?frName(r):nameOf(a))}</span>${a.title.native?`<span class="meta">${esc(a.title.native)}</span>`:""}<span class="meta">${esc(what(a))}</span>${r?`<span class="pill">Déjà dans la base</span>`:`<span class="pill ok">✓ Vérifié</span>`}</span></button></li>`}).join("")}</ul>`:"")
+          +(nAd?`<p class="hint">${nAd} résultat${nAd>1?"s":""} refusé${nAd>1?"s":""} : réservé${nAd>1?"s":""} aux adultes.</p>`:"")
+          +(!ok.length?`<p class="hint">Rien à ajouter pour « ${esc(q)} ».</p>`:"");
+        res.querySelectorAll("[data-pa]").forEach(b=>b.onclick=()=>{const a=found[+b.dataset.pa];if(!a||adult(a))return;const r=inDB(a);
+          const mine=items().find(i=>r?i.k===r.k||norm(i.title)===norm(r.t):i.al===a.id||norm(i.title)===norm(nameOf(a)));
+          if(mine){toast("Déjà dans ta liste");close();openSheet(mine);return}
+          for(const k of ["_r","al","alc"])delete d[k];
+          if(r)Object.assign(d,{title:r.t,original:"",_r:r});
+          else Object.assign(d,{title:nameOf(a),original:a.title.native||"",al:a.id,alc:cpath(a)});
+          detailsStep(false)});
+      }catch(err){console.error(err);res.innerHTML=`<p class="hint">AniList ne répond pas pour l'instant. Réessaie dans un moment.</p>`}
+      finally{busy=false;const g=$("#p-go");if(g)g.disabled=false}
+    }
+    $("#pf").addEventListener("submit",e=>{e.preventDefault();check()});
+    if(qi.value.trim().length>=2)check();else setTimeout(()=>qi.focus(),50);
   }
 
   // « Ajouter plusieurs d'un coup » (the owner, 2026-11-30): names one per line (or separated by « , »), each one matched like the
@@ -2580,6 +2707,7 @@ function openSheet(x,forceStatus,rate,pre){
       if(x&&x.doneAt)it.doneAt=x.doneAt;
       if(x&&x.seenE!=null)it.seenE=x.seenE;
       if(x&&x.pf)it.pf=x.pf;
+      if(d.al&&!Number.isInteger(d._r&&d._r.k)){it.al=d.al;if(d.alc)it.alc=d.alc}   // added from « Proposer » (AniList)
       if(nS>=2&&snOn(d.status)){const sn={};document.querySelectorAll("[data-sn]").forEach(i=>{const v=parseNote(i.value);if(v!==null)sn[i.dataset.sn]=v});if(Object.keys(sn).length)it.sn=sn}
       else if(x&&x.sn)it.sn=x.sn;
       delete pendIt[it.id];

@@ -114,7 +114,7 @@ if not PETITE:
     os.makedirs(G); [shutil.copy(os.path.join(D, f), G) for f in ('animes.json', 'mangas.json')]
     snap(*A); on = start('animes en cours (AniList, ~1 h)', [s('refresh_ongoing.py'), D])
     ga = start('genres animes (AniList)', [s('build_genres.py'), G, '30000'], {'ONLY': 'ANIME', 'PAUSE': '3'})
-    gm = start('genres mangas (AniList)', [s('build_genres.py'), G, '12000'], {'ONLY': 'MANGA', 'PAUSE': '3'})
+    gm = start('genres mangas (AniList)', [s('build_genres.py'), G, '26000'], {'ONLY': 'MANGA', 'PAUSE': '3'})
     snap('mu_counts.json')
     mu = start('chapitres mangas (MangaUpdates)', [s('mu_fetch.py'), os.path.join(D, 'mangas.json'), '-', os.path.join(W, 'mu_out.json'), '', os.path.join(ST, 'mu_ids.json')], {'PAUSE': '0.4'})
     wait(on, A, 100)
