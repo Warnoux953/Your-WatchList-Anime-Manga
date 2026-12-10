@@ -508,7 +508,7 @@ summary{cursor:pointer;font-weight:700;font-size:.85rem}
 .tomes .tb[aria-pressed="true"]::before,.tomes .tb[aria-pressed="true"]::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:2.6px;border-radius:2px;background:var(--accent);transform:translate(-50%,-50%) rotate(45deg)}
 .tomes .tb[aria-pressed="true"]::after{transform:translate(-50%,-50%) rotate(-45deg)}
 .tomes .tb:disabled{cursor:default;opacity:.6}
-@media (max-width:760px){.tomes-wrap{max-height:calc(100svh - 300px)}}
+@media (max-width:760px){.tomes-wrap{max-height:calc(100svh - 300px)}.tomes thead th{min-width:68px;max-width:80px;padding:8px 3px 6px}.tomes .tn{font-size:.72rem}.tomes th.tc{padding:0 8px}}
 html[data-cat="tomes"] .fab{display:none}
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:6;display:flex;gap:4px;padding:5px;
   border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
@@ -1877,7 +1877,7 @@ function tomesView(v,list){
   if(!list.length){v.innerHTML=`<div class="empty"><strong>Aucun résultat</strong><span>Essaie un autre titre.</span></div>`;return}
   const cols=list.map(x=>({x,...tomeCount(x),own:new Set(x.own||[])})),max=Math.max(...cols.map(c=>c.c));
   const tot=items().reduce((s,x)=>s+(x.own||[]).length,0);
-  let h=`<p class="hint tomes-h">Coche les tomes que tu as. <b>${tot}</b> ${tot>1?"tomes possédés":"tome possédé"}.</p><div class="tomes-wrap"><table class="tomes"><thead><tr><th class="tc" scope="col"></th>`;
+  let h=`<p class="hint tomes-h"><b>${list.length}</b> ${list.length>1?"mangas":"manga"} : fais glisser le tableau sur le côté pour tous les voir. Coche les tomes que tu as (<b>${tot}</b> ${tot>1?"tomes possédés":"tome possédé"}).</p><div class="tomes-wrap"><table class="tomes"><thead><tr><th class="tc" scope="col"></th>`;
   h+=cols.map(c=>`<th scope="col"><button type="button" class="tn" data-open="${esc(c.x.id)}">${esc(shown(c.x))}</button><small>${c.own.size} / ${c.known?c.c:"?"}</small></th>`).join("")+`</tr></thead><tbody>`;
   for(let n=1;n<=max;n++)h+=`<tr><th scope="row" class="tc">Tome ${n}</th>`+cols.map(c=>n>c.c?`<td></td>`:`<td><button type="button" class="tb" data-own="${esc(c.x.id)}" data-n="${n}" aria-pressed="${c.own.has(n)}" aria-label="${esc(shown(c.x))}, tome ${n}"${canWrite?"":" disabled"}></button></td>`).join("")+`</tr>`;
   v.innerHTML=h+`</tbody></table></div>`;
