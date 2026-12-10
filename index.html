@@ -499,7 +499,7 @@ summary{cursor:pointer;font-weight:700;font-size:.85rem}
 .tomes th,.tomes td{padding:0;text-align:center;border-bottom:1px solid var(--line)}
 .tomes thead th{position:sticky;top:0;z-index:2;background:var(--surface);vertical-align:bottom;padding:8px 6px 6px;min-width:84px;max-width:110px}
 .tomes thead th small{display:block;color:var(--muted);font-weight:700;font-size:.72rem;margin-top:3px;font-variant-numeric:tabular-nums}
-.tomes .tn{border:0;background:none;color:var(--fg);font:inherit;font-weight:800;font-size:.8rem;line-height:1.2;cursor:pointer;padding:0;
+.tomes .tn{border:0;background:none;color:var(--fg);font:inherit;font-weight:800;font-size:.8rem;line-height:1.2;padding:0;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .tomes th.tc{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;white-space:nowrap;padding:0 12px;font-weight:800;color:var(--muted);border-right:1px solid var(--line)}
 .tomes thead th.tc{z-index:3}
@@ -1879,7 +1879,7 @@ function tomesView(v,list){
   const cols=list.map(x=>({x,...tomeCount(x),own:new Set(x.own||[])})),max=Math.max(...cols.map(c=>c.c));
   const tot=items().reduce((s,x)=>s+(x.own||[]).length,0);
   let h=`<div class="tomes-nav"><button type="button" class="btn ghost" data-tscroll="-1" aria-label="Mangas précédents">‹</button><button type="button" class="btn ghost" data-tscroll="1" aria-label="Mangas suivants">›</button></div><p class="hint tomes-h"><b>${list.length}</b> ${list.length>1?"mangas":"manga"} : fais glisser le tableau sur le côté pour tous les voir. Coche les tomes que tu as (<b>${tot}</b> ${tot>1?"tomes possédés":"tome possédé"}).</p><div class="tomes-wrap"><table class="tomes"><thead><tr><th class="tc" scope="col"></th>`;
-  h+=cols.map(c=>`<th scope="col"><button type="button" class="tn" data-open="${esc(c.x.id)}">${esc(shown(c.x))}</button><small>${c.own.size} / ${c.known?c.c:"?"}</small></th>`).join("")+`</tr></thead><tbody>`;
+  h+=cols.map(c=>`<th scope="col"><span class="tn">${esc(shown(c.x))}</span><small>${c.own.size} / ${c.known?c.c:"?"}</small></th>`).join("")+`</tr></thead><tbody>`;
   for(let n=1;n<=max;n++)h+=`<tr><th scope="row" class="tc">Tome ${n}</th>`+cols.map(c=>n>c.c?`<td></td>`:`<td><button type="button" class="tb" data-own="${esc(c.x.id)}" data-n="${n}" aria-pressed="${c.own.has(n)}" aria-label="${esc(shown(c.x))}, tome ${n}"${canWrite?"":" disabled"}></button></td>`).join("")+`</tr>`;
   v.innerHTML=h+`</tbody></table></div>`;
   const w=v.querySelector(".tomes-wrap");w.scrollLeft=tomeSX;w.scrollTop=tomeSY;
