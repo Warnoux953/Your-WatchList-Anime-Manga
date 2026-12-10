@@ -97,6 +97,12 @@ shutil.copy(os.path.join(ST, 'rel.json'), W)
 if os.path.exists(os.path.join(ST, 'jw_done.json')): shutil.copy(os.path.join(ST, 'jw_done.json'), W)
 shutil.copy(os.path.join(ST, 'poster_src.json'), W)
 if os.path.exists(os.path.join(ST, 'bnf_tomes.json')): shutil.copy(os.path.join(ST, 'bnf_tomes.json'), W)
+if os.path.exists(os.path.join(ST, 'covers_fr.json')): shutil.copy(os.path.join(ST, 'covers_fr.json'), W)
+if '--couvertures' in sys.argv:   # « couvertures » button: French covers of the mangas out in France (BnF ISBN + Open Library)
+    if run('couvertures françaises (BnF, Open Library)', [s('build_covers_fr.py'), D, W, '230'], ('posters.m.json',), limit=240):
+        json.load(open(os.path.join(D, 'posters.m.json'))); shutil.copy(os.path.join(D, 'posters.m.json'), REPO)
+    if os.path.exists(os.path.join(W, 'covers_fr.json')): shutil.copy(os.path.join(W, 'covers_fr.json'), ST)
+    log('fini'); sys.exit(1 if failed else 0)
 if '--tomes' in sys.argv:   # « tomes » button: only the French volumes from the BnF catalogue (first full pass ~3 h)
     if run('tomes France (BnF)', [s('build_tomes_bnf.py'), D, W, '230'], ('tomes.json',), limit=240):
         json.load(open(os.path.join(D, 'tomes.json'))); shutil.copy(os.path.join(D, 'tomes.json'), REPO)
@@ -170,6 +176,8 @@ if not PLAT and run('épisodes sortis (AniList)', [s('fetch_live.py'), D, os.pat
     run('épisodes sortis', [s('decide2.py'), D, os.path.join(W, 'live.json'), os.path.join(W, 'rel.json'), os.path.join(D, 'airing.json'), os.path.join(W, 'eps.json'), '--apply'], A)
 # French volumes from the BnF catalogue for the mangas French Wikipedia doesn't cover (oldest checked first, the whole catalogue in about a week)
 if not PLAT: run('tomes France (BnF)', [s('build_tomes_bnf.py'), D, W, '60' if PETITE else '40'], ('tomes.json',), limit=70)
+# French covers of the mangas out in France, volume 1 (BnF ISBN + Open Library), new mangas and oldest checked first
+if not PLAT: run('couvertures françaises (BnF, Open Library)', [s('build_covers_fr.py'), D, W, '20'], ('posters.m.json',), limit=30)
 run('découpage', [s('split_db.py'), D], A)
 
 # --- checks before anything goes to the site
@@ -200,5 +208,6 @@ shutil.copy(os.path.join(W, 'poster_src.json'), ST)
 if os.path.exists(os.path.join(W, 'manami_done.ok.json')): shutil.copy(os.path.join(W, 'manami_done.ok.json'), os.path.join(ST, 'manami_done.json'))
 if os.path.exists(os.path.join(W, 'jw_done.json')): shutil.copy(os.path.join(W, 'jw_done.json'), ST)
 if os.path.exists(os.path.join(W, 'bnf_tomes.json')): shutil.copy(os.path.join(W, 'bnf_tomes.json'), ST)
+if os.path.exists(os.path.join(W, 'covers_fr.json')): shutil.copy(os.path.join(W, 'covers_fr.json'), ST)
 log('fini')
 if len(failed) > 3: sys.exit(2)   # many sources down: the job shows red so the owner gets an e-mail

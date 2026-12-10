@@ -41,12 +41,14 @@ def choose(k):
         e = (d or {}).get('n') or {}
         fr, us, jp = (e.get(a) or {} for a in ('fr', 'us', 'jp'))
         f, u, j = pid(fr.get('posterUrl')), pid(us.get('posterUrl')), pid(jp.get('posterUrl'))
-        pick = None
-        if u and u != j and (f == j or not f or (nm(fr.get('title')) == nm(us.get('title')) and not french)
-                             or (nm(us.get('title')) in {nm(fr.get('originalTitle')), nm(r['t'])} and not french)):
+        pick = None   # the owner, 2026-12-10: French official poster first, then English, Japanese last
+        if f and f != j:
+            pick = {'u': fr['posterUrl'], 'jp': False}
+        elif u and u != j:
             pick = {'u': us['posterUrl'], 'jp': False}
-        elif f and (f != j or not cur):            # no JustWatch poster yet: France's, even when it is Japan's too
-            pick = {'u': fr['posterUrl'], 'jp': f == j}
+        elif f and not cur:                        # no JustWatch poster yet: France's, even when it is Japan's too
+            pick = {'u': fr['posterUrl'], 'jp': True}
+        if pick: pick['fr'] = pick['u'] == fr.get('posterUrl') and f != j
         if pick and pid(pick['u']) != pid(cur): return pick
         return None
     if n is False or cur: return None              # not reached (try next week), or already a JustWatch poster
@@ -78,7 +80,12 @@ def download(k, url):
             time.sleep(2 + 4 * t)
     return False
 
-cand = [k for k, r in enumerate(A) if (str(k) not in DONE and (r.get('st2') in ('up', 'nx', 'on') or (r.get('pr') or 10 ** 9) <= 2500))
+# ALL=1: every row with French platforms, a JustWatch poster or in AniList's top 5000, to put the French poster first (2026-12-10)
+ALL = set()
+if os.environ.get('ALL'):
+    PL = json.load(open(os.path.join(os.path.dirname(AJ), 'plats.json')))
+    ALL = {k for v in PL.values() for k in v} | {int(k) for k in DONE} | {k for k, r in enumerate(A) if (r.get('pr') or 10 ** 9) <= 5000 or r.get('st2')}
+cand = [k for k, r in enumerate(A) if k in ALL or (str(k) not in DONE and (r.get('st2') in ('up', 'nx', 'on') or (r.get('pr') or 10 ** 9) <= 2500))
         or (DONE.get(str(k)) or {}).get('jp')]
 cand = sorted(cand, key=lambda k: (A[k].get('pr') or 10 ** 9, k))[:MAX]
 chosen, lock = {}, threading.Lock()

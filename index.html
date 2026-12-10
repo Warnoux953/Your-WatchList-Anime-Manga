@@ -929,7 +929,8 @@ const PU={anime:null,manga:null};
 function posterUrl(m,k){const v=PU[m]&&PU[m][k];if(!v)return"";
   if(v.startsWith("j:"))return"https://images.justwatch.com/poster/"+v.slice(2).replace("/","/s592/")+".webp";
   if(v.startsWith("a:"))return"https://s4.anilist.co/file/anilistcdn/media/"+v.slice(2);
-  if(v.startsWith("m:"))return"https://cdn.myanimelist.net/images/anime/"+v.slice(2)+"l.jpg";return""}
+  if(v.startsWith("m:"))return"https://cdn.myanimelist.net/images/anime/"+v.slice(2)+"l.jpg";
+  if(v.startsWith("o:"))return"https://covers.openlibrary.org/b/id/"+v.slice(2)+"-L.jpg";return""}
 function cover(t,img,m=mode){
   if(img&&typeof img==="object"){const u=langPoster(m,img.k)||posterUrl(m,img.k)||(img.u&&/^[\w\/.-]+$/.test(img.u)?"https://s4.anilist.co/file/anilistcdn/media/"+img.u:"");
     if(u)return `<div class="cover ld" role="img" aria-label="Affiche de ${esc(t)}" style="background-image:url(${u});background-size:cover;background-position:center ${m==="manga"?"top":"center"}"></div>`}
