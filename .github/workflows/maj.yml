@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pillow
+      - run: pip install pillow zstandard
       - name: Mise à jour (AniList, JustWatch, Wikidata, ADN, MangaUpdates)
         run: |
           if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.mode }}" = "grosse" ]; then

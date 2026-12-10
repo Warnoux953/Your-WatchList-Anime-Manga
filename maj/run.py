@@ -109,6 +109,16 @@ if not PETITE:
     # 1. new animes, doubles
     run('nouveaux animes (AniList)', [s('refresh_new.py'), D, '100'], A)
     run('doublons', [s('dedupe.py'), D, '--apply'], A + ('posters_fr.json', 'fr_titles.json'))
+    # animes of Anime Offline Database (manami-project, ODbL) not on the site yet: each entry is handled once (manami_done.json)
+    try:
+        import urllib.request
+        urllib.request.urlretrieve('https://github.com/manami-project/anime-offline-database/releases/latest/download/anime-offline-database-minified.json.zst', os.path.join(W, 'manami.json.zst'))
+        shutil.copy(os.path.join(ST, 'manami_done.json'), W)
+        snap('posters.a.json')
+        if run('animes manquants (Anime Offline Database)', [s('add_manami.py'), D, os.path.join(W, 'manami.json.zst'), os.path.join(W, 'manami_done.json')], A + ('posters.a.json',), limit=30):
+            shutil.copy(os.path.join(W, 'manami_done.json'), os.path.join(W, 'manami_done.ok.json'))
+    except Exception as e:
+        failed.append('animes manquants (téléchargement)'); log('✗ Anime Offline Database', repr(e)[:200])
 
     # 2. ongoing animes (1 h) while the genres (on a copy) and the manga chapters run
     os.makedirs(G); [shutil.copy(os.path.join(D, f), G) for f in ('animes.json', 'mangas.json')]
@@ -187,6 +197,7 @@ for d in ('info', 'order'): shutil.copytree(os.path.join(D, d), os.path.join(REP
 for f in ('full.anime.json', 'full.manga.json'): shutil.copy(os.path.join(D, f), ST)
 shutil.copy(os.path.join(W, 'rel.json'), ST)
 shutil.copy(os.path.join(W, 'poster_src.json'), ST)
+if os.path.exists(os.path.join(W, 'manami_done.ok.json')): shutil.copy(os.path.join(W, 'manami_done.ok.json'), os.path.join(ST, 'manami_done.json'))
 if os.path.exists(os.path.join(W, 'jw_done.json')): shutil.copy(os.path.join(W, 'jw_done.json'), ST)
 if os.path.exists(os.path.join(W, 'bnf_tomes.json')): shutil.copy(os.path.join(W, 'bnf_tomes.json'), ST)
 log('fini')
