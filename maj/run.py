@@ -177,7 +177,7 @@ if not PLAT and run('épisodes sortis (AniList)', [s('fetch_live.py'), D, os.pat
 # French volumes from the BnF catalogue for the mangas French Wikipedia doesn't cover (oldest checked first, the whole catalogue in about a week)
 if not PLAT: run('tomes France (BnF)', [s('build_tomes_bnf.py'), D, W, '60' if PETITE else '40'], ('tomes.json',), limit=70)
 # French covers of the mangas out in France, volume 1 (BnF ISBN + Open Library), new mangas and oldest checked first
-if not PLAT: run('couvertures françaises (BnF, Open Library)', [s('build_covers_fr.py'), D, W, '20'], ('posters.m.json',), limit=30)
+if not PLAT: run('couvertures françaises (BnF, Open Library)', [s('build_covers_fr.py'), D, W, '60' if PETITE else '20'], ('posters.m.json',), limit=70)
 run('découpage', [s('split_db.py'), D], A)
 
 # --- checks before anything goes to the site
