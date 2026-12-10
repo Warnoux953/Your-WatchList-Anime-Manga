@@ -7,7 +7,7 @@ on:
   workflow_dispatch:            # « Run workflow » button to start it by hand
     inputs:
       mode:
-        description: 'grosse (tout, ~1 h 30), petite (~3 min), plateformes (~1 min) tomes (tomes en France, BnF, ~3 h), couvertures (couvertures françaises des mangas, ~4 h) ou test (les sources répondent ?)'
+        description: 'grosse (tout, ~1 h 30), petite (~3 min), plateformes (~1 min) tomes (tomes en France, BnF, ~3 h), couvertures (couvertures françaises des mangas, ~45 min par passage) ou test (les sources répondent ?)'
         type: choice
         options: [grosse, petite, plateformes, tomes, couvertures, test]
         default: petite

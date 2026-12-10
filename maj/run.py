@@ -99,7 +99,7 @@ shutil.copy(os.path.join(ST, 'poster_src.json'), W)
 if os.path.exists(os.path.join(ST, 'bnf_tomes.json')): shutil.copy(os.path.join(ST, 'bnf_tomes.json'), W)
 if os.path.exists(os.path.join(ST, 'covers_fr.json')): shutil.copy(os.path.join(ST, 'covers_fr.json'), W)
 if '--couvertures' in sys.argv:   # « couvertures » button: French covers of the mangas out in France (BnF ISBN + Open Library)
-    if run('couvertures françaises (BnF, Open Library)', [s('build_covers_fr.py'), D, W, '230'], ('posters.m.json',), limit=240):
+    if run('couvertures françaises (BnF, Open Library)', [s('build_covers_fr.py'), D, W, '40'], ('posters.m.json',), limit=50):
         json.load(open(os.path.join(D, 'posters.m.json'))); shutil.copy(os.path.join(D, 'posters.m.json'), REPO)
     if os.path.exists(os.path.join(W, 'covers_fr.json')): shutil.copy(os.path.join(W, 'covers_fr.json'), ST)
     log('fini'); sys.exit(1 if failed else 0)
