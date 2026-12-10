@@ -56,11 +56,11 @@ def groups(recs):
             if n is not None and n < 400: g.setdefault(norm(t), set()).add(n)
     return g
 
-def best(g, q, jp):
+def best(g, q, jp, exact=False):
     qs = set(norm(q).split())
     if not qs: return 0, None
     cand = [(k, v) for k, v in g.items() if qs <= set(k.split())]
-    if not jp: cand = [kv for kv in cand if set(kv[0].split()) == qs]   # Japan count unknown: the exact title only
+    if not jp or exact: cand = [kv for kv in cand if set(kv[0].split()) == qs]   # Japan count unknown: the exact title only
     cand.sort(key=lambda kv: (set(kv[0].split()) != qs, -len(kv[1])))
     for k, v in cand:
         fr = max(v)
@@ -95,9 +95,10 @@ if __name__ == '__main__':
         if time.time() - t0 > budget: break
         x = mangas[i]; jp = jpof(i)
         fr = 0
-        for q in dict.fromkeys([frt.get(str(i)), x['t']]):
-            if not q or not re.search('[A-Za-z]{2}', q): continue
-            fr, k = best(groups(records(q)), q, jp)
+        names = [n for n in dict.fromkeys([frt.get(str(i)), x['t']]) if n and re.search('[A-Za-z]{2}', n)]
+        heads = [n.split(':')[0].strip() for n in names if ':' in n]   # « Mushoku Tensei: Jobless Reincarnation » is « Mushoku Tensei » in France
+        for q in names + [h for h in dict.fromkeys(heads) if len(h) >= 6 and h not in names]:
+            fr, k = best(groups(records(q)), q, jp, exact=q not in names)
             if fr: break
         cache[str(i)] = [fr, datetime.date.today().isoformat()]; done += 1
         if done % 100 == 0:
