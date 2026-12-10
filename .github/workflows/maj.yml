@@ -9,7 +9,7 @@ on:
       mode:
         description: 'grosse (tout, ~1 h 30), petite (~3 min), plateformes (~1 min) tomes (tomes en France, BnF, ~3 h), couvertures (couvertures françaises des mangas, ~45 min par passage) ou test (les sources répondent ?)'
         type: choice
-        options: [grosse, petite, plateformes, tomes, couvertures, test]
+        options: [grosse, petite, plateformes, tomes, couvertures, verif, test]
         default: petite
 permissions:
   contents: write
@@ -36,12 +36,22 @@ jobs:
             python3 maj/run.py "$RUNNER_TEMP/w" --tomes
           elif [ "${{ inputs.mode }}" = "couvertures" ]; then
             python3 maj/run.py "$RUNNER_TEMP/w" --couvertures
+          elif [ "${{ inputs.mode }}" = "verif" ]; then
+            python3 maj/check_covers.py "$RUNNER_TEMP/verif"
           elif [ "${{ inputs.mode }}" = "test" ]; then
             python3 maj/run.py "$RUNNER_TEMP/w" --test
           else
             python3 maj/run.py "$RUNNER_TEMP/w" --petite
           fi
+      - name: Planches de vérification des couvertures
+        if: ${{ inputs.mode == 'verif' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: verif-couvertures
+          path: ${{ runner.temp }}/verif
+          retention-days: 3
       - name: Publier sur le site
+        if: ${{ inputs.mode != 'verif' }}
         run: |
           git config user.name "Warnoux953"
           git config user.email "260266818+Warnoux953@users.noreply.github.com"
