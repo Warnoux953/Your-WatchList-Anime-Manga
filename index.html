@@ -491,6 +491,25 @@ summary{cursor:pointer;font-weight:700;font-size:.85rem}
 .rk.top .date{color:rgba(255,255,255,.6)}
 .tile .size,.tile .date{line-height:1.3}
 /* sections Ma liste / Calendrier / Découvrir: a bar of their own at the bottom, apart from the categories (the owner, 2026-11-30) */
+/* « Mes tomes » table: mangas in columns, volumes in rows; names and « Tome n » stay in view while it scrolls */
+.tomes-h{margin:0 0 10px}
+.tomes-wrap{overflow:auto;max-height:calc(100svh - 250px);border:1px solid var(--line);border-radius:14px;background:var(--surface);overscroll-behavior:contain}
+.tomes{border-collapse:separate;border-spacing:0;font-size:.85rem}
+.tomes th,.tomes td{padding:0;text-align:center;border-bottom:1px solid var(--line)}
+.tomes thead th{position:sticky;top:0;z-index:2;background:var(--surface);vertical-align:bottom;padding:8px 6px 6px;min-width:84px;max-width:110px}
+.tomes thead th small{display:block;color:var(--muted);font-weight:700;font-size:.72rem;margin-top:3px;font-variant-numeric:tabular-nums}
+.tomes .tn{border:0;background:none;color:var(--fg);font:inherit;font-weight:800;font-size:.8rem;line-height:1.2;cursor:pointer;padding:0;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.tomes th.tc{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;white-space:nowrap;padding:0 12px;font-weight:800;color:var(--muted);border-right:1px solid var(--line)}
+.tomes thead th.tc{z-index:3}
+.tomes td{height:44px}
+.tomes .tb{width:28px;height:28px;border-radius:7px;border:2px solid var(--muted);background:transparent;cursor:pointer;padding:0;position:relative;vertical-align:middle}
+.tomes .tb[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.tomes .tb[aria-pressed="true"]::before,.tomes .tb[aria-pressed="true"]::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:2.6px;border-radius:2px;background:var(--accent);transform:translate(-50%,-50%) rotate(45deg)}
+.tomes .tb[aria-pressed="true"]::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.tomes .tb:disabled{cursor:default;opacity:.6}
+@media (max-width:760px){.tomes-wrap{max-height:calc(100svh - 300px)}}
+html[data-cat="tomes"] .fab{display:none}
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:6;display:flex;gap:4px;padding:5px;
   border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
 .dock button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;font-size:.78rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -745,7 +764,7 @@ const MODES={
     finish:"Terminé",start:"Commencer",db:true},
   manga:{label:"Manga",col:"mangas",lkey:"mangas-local",one:"un manga",
     status:{vu:"Lu",cours:"En cours",voir:"À lire",suite:"Attente de la suite",abandon:"Abandonné"},
-    tabs:{classement:"Classement",vu:"Lus",cours:"En cours",voir:"À lire",suite:"Attente suite",calendrier:"Calendrier",decouvrir:"Découvrir",abandon:"Abandonnés"},
+    tabs:{classement:"Classement",vu:"Lus",cours:"En cours",voir:"À lire",suite:"Attente suite",calendrier:"Calendrier",decouvrir:"Découvrir",abandon:"Abandonnés",tomes:"Mes tomes"},
     crit:[["histoire","Histoire"],["persos","Personnages principaux"],["dessin","Dessin"],["rythme","Rythme"]],
     finish:"Terminé",start:"Commencer",db:false}
 };
@@ -756,16 +775,16 @@ const M=()=>MODES[mode];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>String(n).replace(".",",");
-try{const m=localStorage.getItem("mode");if(MODES[m])mode=m;const t=localStorage.getItem("tab");if(t&&MODES.anime.tabs[t])tab=t}catch(e){}
+try{const m=localStorage.getItem("mode");if(MODES[m])mode=m;const t=localStorage.getItem("tab");if(t&&(MODES.anime.tabs[t]||MODES.manga.tabs[t]))tab=t}catch(e){}
 // « Calendrier » and « Découvrir » are sections of the bottom bar, not categories; « Ma liste » goes back to the last category
-const SECTS=["calendrier","decouvrir"];
+const SECTS=["calendrier","decouvrir","tomes"];
 let listTab=SECTS.includes(tab)?"cours":tab;
 try{const lt=localStorage.getItem("listTab");if(lt&&MODES.anime.tabs[lt]&&!SECTS.includes(lt)&&SECTS.includes(tab))listTab=lt}catch(e){}
-const DOCK_IC={list:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>`,
+const DOCK_IC={tomes:`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="5" height="16" rx="1.2"/><rect x="10" y="4" width="5" height="16" rx="1.2"/><path d="M17 5.2l3.6 1 -3.4 13.6 -3.6-1"/></svg>`,list:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>`,
   calendrier:`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`,
   decouvrir:`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg>`};
 function renderDock(){
-  const m=M(),secs=[["decouvrir"],["list"],["calendrier"]].filter(([k])=>k==="list"||m.tabs[k]).map(([k])=>[k,k==="list"?"Ma liste":m.tabs[k]]);   // Découvrir on the left (the owner, 2026-11-30)
+  const m=M(),secs=[["decouvrir"],["list"],["calendrier"],["tomes"]].filter(([k])=>k==="list"||m.tabs[k]).map(([k])=>[k,k==="list"?"Ma liste":m.tabs[k]]);   // Découvrir on the left (the owner, 2026-11-30)
   $("#dock").innerHTML=secs.map(([k,l])=>`<button type="button" data-sec="${k}" aria-current="${(k==="list"?!SECTS.includes(tab):tab===k)?"page":"false"}">${DOCK_IC[k]}<span>${l}</span></button>`).join("");
 }
 
@@ -1008,13 +1027,14 @@ const relKey=x=>{const d=nextOfRow(rowOf(x,"anime"));if(!d||!d[0])return Infinit
   return d[1]&&d[2]?new Date(d[0],d[1]-1,d[2]).getTime():d[1]?new Date(d[0],d[1],0).getTime():new Date(d[0],11,31).getTime()};
 let sortT={};try{sortT=JSON.parse(localStorage.getItem("sortT")||"{}")||{}}catch(_){}
 const sortOf=t=>SORTS.some(([k])=>k&&k===sortT[t]&&sortOk(k,t))?sortT[t]:"";
-const gridTab=t=>t!=="classement"&&t!=="calendrier"&&t!=="decouvrir";
+const gridTab=t=>t!=="classement"&&t!=="calendrier"&&t!=="decouvrir"&&t!=="tomes";
 let vGen={anime:"",manga:""};try{const v=JSON.parse(localStorage.getItem("vGen")||"null");if(v&&typeof v==="object")vGen={...vGen,...v}}catch(_){}
 const genOf=x=>{const r=rowOf(x);return r&&GEN&&GEN[mode]&&GEN[mode][r.k]||null};
 function listFor(t){
   if(t==="classement"){const r=ranked(),k=rankKey();return k?r.filter(x=>typeof x.notes?.[k]==="number").sort((a,b)=>(b.notes?.[k]??-1)-(a.notes?.[k]??-1)||b.score-a.score||a.title.localeCompare(b.title,"fr")):r}
   if(t==="calendrier")return items().filter(x=>CALCATS.some(([k])=>k===x.status));   // what the calendar can show
   if(t==="decouvrir")return[];
+  if(t==="tomes")return items().slice().sort((a,b)=>shown(a).localeCompare(shown(b),"fr"));
   const l=items().filter(x=>x.status===t),so=sortOf(t);
   if(so==="nom")return l.sort((a,b)=>shown(a).localeCompare(shown(b),"fr"));
   if(so==="ajout")return l.sort((a,b)=>(b.addedAt||0)-(a.addedAt||0));
@@ -1060,7 +1080,7 @@ function render(){
   let list=q?full.filter(x=>myMatch(x,q)):full;
   if(pf)list=list.filter(x=>onPlat(x,pf));
   const shOn=platOn()&&shortF;if(shOn)list=list.filter(isShort);
-  const mtOn=mode==="manga"&&tab!=="calendrier"&&tab!=="decouvrir"&&!sel;
+  const mtOn=mode==="manga"&&tab!=="calendrier"&&tab!=="decouvrir"&&tab!=="tomes"&&!sel;
   if(mtOn&&!META.manga)loadMeta("manga").then(()=>render()).catch(()=>{});
   const mt=mtOn&&META.manga?mType:"";if(mt)list=list.filter(x=>catOK(rowOf(x,"manga"),mt));
   const mchips=mtOn&&META.manga&&(full.length>1||mt)?mTypeChips(full):"";
@@ -1084,6 +1104,7 @@ function render(){
   shownIds=list.map(x=>x.id);renderSelBar();
   $("#q").closest(".search").style.display=tab==="decouvrir"?"none":"";
   if(tab==="decouvrir"){v.innerHTML=discoverHTML();return}
+  if(tab==="tomes"){tomesView(v,list);return}
   if(!its.length){
     v.innerHTML=`<div class="empty"><strong>Ta liste de ${mode==="anime"?"animes":"mangas"} est vide</strong>
       <span>Ajoute ${m.one} avec le bouton en bas à droite. Le classement se remplit avec ceux que tu notes.</span>
@@ -1846,6 +1867,27 @@ function setTheme(l,anim){if(l===light&&!anim)return;light=l;try{localStorage.se
   ls.onchange=()=>{try{localStorage.setItem("lang",ls.value)}catch(_){}location.reload()}})();
 $("#themeBtn").onclick=()=>{setTheme(!light,true);if(prefStore)prefStore.doc("theme").set({v:light?"light":"dark",at:Date.now()}).catch(e=>console.error(e))};
 /* fade the page content in when the category changes */
+/* « Mes tomes » (2026-12-10, from a sketch): every manga of the list in a column, its volumes in rows, a box per volume
+   owned (x.own). Rows = volumes out in France, else in Japan, else one more than the last box ticked */
+let tomeSX=0,tomeSY=0;
+function tomeCount(x){const r=rowOf(x,"manga"),own=x.own||[],mx=own.length?Math.max(...own):0,c=r?(r.vf||r.vo||0):0;return {c:Math.max(c,mx)||mx+1,known:!!c}}
+function tomesView(v,list){
+  if(!DBdata.manga)loadDB("manga").then(()=>{if(tab==="tomes")render()}).catch(()=>{});
+  if(!items().length){v.innerHTML=`<div class="empty"><strong>Ta liste de mangas est vide</strong><span>Ajoute des mangas : ils apparaîtront ici avec leurs tomes.</span></div>`;return}
+  if(!list.length){v.innerHTML=`<div class="empty"><strong>Aucun résultat</strong><span>Essaie un autre titre.</span></div>`;return}
+  const cols=list.map(x=>({x,...tomeCount(x),own:new Set(x.own||[])})),max=Math.max(...cols.map(c=>c.c));
+  const tot=items().reduce((s,x)=>s+(x.own||[]).length,0);
+  let h=`<p class="hint tomes-h">Coche les tomes que tu as. <b>${tot}</b> ${tot>1?"tomes possédés":"tome possédé"}.</p><div class="tomes-wrap"><table class="tomes"><thead><tr><th class="tc" scope="col"></th>`;
+  h+=cols.map(c=>`<th scope="col"><button type="button" class="tn" data-open="${esc(c.x.id)}">${esc(shown(c.x))}</button><small>${c.own.size} / ${c.known?c.c:"?"}</small></th>`).join("")+`</tr></thead><tbody>`;
+  for(let n=1;n<=max;n++)h+=`<tr><th scope="row" class="tc">Tome ${n}</th>`+cols.map(c=>n>c.c?`<td></td>`:`<td><button type="button" class="tb" data-own="${esc(c.x.id)}" data-n="${n}" aria-pressed="${c.own.has(n)}" aria-label="${esc(shown(c.x))}, tome ${n}"${canWrite?"":" disabled"}></button></td>`).join("")+`</tr>`;
+  v.innerHTML=h+`</tbody></table></div>`;
+  const w=v.querySelector(".tomes-wrap");w.scrollLeft=tomeSX;w.scrollTop=tomeSY;
+  w.addEventListener("scroll",()=>{tomeSX=w.scrollLeft;tomeSY=w.scrollTop},{passive:true});
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-own]");if(!b||!canWrite)return;
+  const x=items().find(i=>i.id===b.dataset.own);if(!x)return;const n=+b.dataset.n,s=new Set(x.own||[]);
+  if(s.has(n))s.delete(n);else s.add(n);b.setAttribute("aria-pressed",s.has(n));
+  put({...x,own:[...s].sort((a,c)=>a-c)}).catch(err=>{fail(err);render()})});
 function fadeView(){const v=$("#view");if(!v)return;v.classList.remove("fadein");void v.offsetWidth;v.classList.add("fadein")}
 /* a little pop on the title just rated or finished */
 let popId=null;
@@ -2778,6 +2820,7 @@ function openSheet(x,forceStatus,rate,pre){
       if(x&&x.wait)it.wait=x.wait;
       if(x&&x.vw)it.vw=x.vw;
       if(x&&x.back)it.back=x.back;
+      if(x&&x.own)it.own=x.own;
       const epv=parseInt($("#f-ep").value,10);
       if(d.status==="cours"&&Number.isInteger(epv)&&epv>=0)it.ep=totT?Math.min(epv,totT):epv;else if(x&&typeof x.ep==="number")it.ep=x.ep;
       if(x&&x.epd)it.epd=x.epd;
