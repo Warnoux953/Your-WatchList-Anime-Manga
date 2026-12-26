@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#faf9f7">
+<title>Kotoba · Accès privé</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kotoba">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icone-180.png">
+<link rel="icon" type="image/png" href="./icone-192.png">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:#faf9f7;color:#202738;font:1rem/1.5 system-ui,-apple-system,sans-serif}
+main{width:min(100%,440px);padding:clamp(20px,5vw,36px);background:white;border:1px solid #e8e5e3;border-radius:26px;box-shadow:0 12px 42px #3922170a}
+header{display:flex;align-items:center;font-size:1.75rem;font-weight:750;gap:6px;letter-spacing:-.05em}
+h1{font-size:clamp(1.7rem,6vw,2rem);line-height:1.22;letter-spacing:-.04em;margin:28px 0 8px}
+p{margin:0 0 24px;color:#535d70}
+label{display:block;font-weight:600;margin-bottom:8px}
+input,button{font:inherit;min-height:50px;border-radius:13px;width:100%;padding:12px 15px}
+input{border:1px solid #b9bfca;background:#fcfcfc;font-family:ui-monospace,monospace}
+button{border:0;color:white;background:#c6382b;font-weight:650;margin-top:16px;cursor:pointer}
+button:disabled{opacity:.64}
+:focus-visible{outline:3px solid #5b86ce;outline-offset:3px}
+#alerte{margin:16px 0 0;color:#a52e22;font-size:.95rem}
+#alerte:empty{display:none}
+small{display:block;margin-top:20px;font-size:.9rem;color:#535d70}
+</style>
+</head>
+<body><main>
+<header><svg width="43" height="43" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ed4939" d="M1 12l18 6L23 34 8 28zM10 30l14 6L13 43zM20 17L43 4 25 34z"/><path fill="#be342a" d="M19 17l-5-9 12 6zM27 33l12-18 8 2-6 2z"/></svg> Kotoba</header>
+<h1>Accès privé</h1>
+<p>Entre ton code pour ouvrir tes cours de langues sur cet appareil.</p>
+<form id="ouvrir" autocomplete="off">
+<label for="cle">Code d’accès</label>
+<input id="cle" type="password" placeholder="Colle ton code ici" required autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="96">
+<button type="submit" disabled>Ouvrir Kotoba</button>
+<p id="alerte" role="status" aria-live="polite"></p>
+</form>
+<small>Ta progression reste dans ce navigateur. Pour verrouiller Kotoba, recharge la page.</small>
+<noscript>Ouvre cette adresse dans Safari et active JavaScript pour accéder aux cours.</noscript>
+</main>
+<script>
+(()=>{
+ const form=document.getElementById('ouvrir'),field=document.getElementById('cle'),msg=document.getElementById('alerte'),btn=form.querySelector('button');
+ if(!window.crypto?.subtle){msg.textContent='Utilise le lien HTTPS du site dans Safari.';return}
+ btn.disabled=false;
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(btn.disabled)return;
+  const code=field.value.replace(/\s+/g,'');
+  if(!/^[A-Za-z0-9_-]{22}$/.test(code)){msg.textContent='Copie les 22 caractères de ton code.';return}
+  btn.disabled=true;msg.textContent='Ouverture des cours…';
+  let buf;
+  try{
+   const r=await fetch('./cours.bin',{cache:'no-store',credentials:'omit'});
+   if(!r.ok)throw Error('http');
+   buf=new Uint8Array(await r.arrayBuffer());
+   if(buf.length<10000)throw Error('taille');
+  }catch{btn.disabled=false;msg.textContent='Les cours ne sont pas disponibles. Vérifie ta connexion et réessaie.';return}
+  let source;
+  try{
+   const raw=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')+'=='),c=>c.charCodeAt(0));
+   const encodedCode=btoa(String.fromCharCode(...raw)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
+   if(encodedCode!==code)throw Error('format');
+   const key=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
+   const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
+   source=new TextDecoder('utf-8',{fatal:true}).decode(decoded);
+  }catch{btn.disabled=false;msg.textContent='Le code ne correspond pas à cette version de Kotoba.';field.select();return}
+  field.value='';
+  document.open();document.write(source);document.close()
+ })
+})();
+</script>
+</body></html>
